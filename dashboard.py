@@ -31,6 +31,7 @@ import secrets
 import signal
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -266,6 +267,8 @@ def _require_dashboard_token():
     user, _ = _token_user() or (None, None)
     if user is not None or _token_ok():
         return None
+    if request.path == WAZUH_ALERT_ROUTE and _integration_token_ok():
+        return None  # the Wazuh manager's scoped token - valid for this one route only
     return _unauthorized()
 
 
@@ -533,6 +536,157 @@ def api_triage(provider_id: str):
             "results": results,
         }
     )
+
+
+# --------------------------------------------------------------------------- #
+# Wazuh integratord push - the manager POSTs alerts here
+# (wazuh/integrations/custom-soc-l1). Each alert is queued and triaged on a
+# background worker, so the manager's integration call returns immediately
+# instead of waiting on an LLM.
+# --------------------------------------------------------------------------- #
+WAZUH_ALERT_ROUTE = "/api/wazuh/alert"
+_wazuh_queue: Any = None
+_wazuh_worker: Any = None
+_wazuh_lock = threading.Lock()
+
+
+def _integration_token_ok() -> bool:
+    expected = getattr(cfg, "WAZUH_INTEGRATION_TOKEN", "") or ""
+    supplied = _supplied_token()
+    return bool(expected and supplied) and hmac.compare_digest(supplied, expected)
+
+
+def _wazuh_triage_one(agent: Any, raw: dict[str, Any], received_at: str) -> None:
+    """Triage one pushed alert and record it exactly like on-demand triage."""
+    from connectors.siem.wazuh import WazuhConnector
+
+    alert = WazuhConnector._normalize(raw, str(raw.get("id") or ""))
+    source = {"id": "wazuh-integration", "name": "Wazuh integration", "platform": "wazuh"}
+    try:
+        rule_matches = rules.evaluate_all(alert)
+    except Exception:  # noqa: BLE001 - a bad rule should never block triage
+        rule_matches = []
+    if any(m["triggered"] for m in rule_matches):
+        try:
+            notify.notify_rule_matches(alert, rule_matches)
+        except Exception:  # noqa: BLE001 - a bad webhook must never block triage
+            pass
+    try:
+        if agent is None:
+            raise RuntimeError("triage agent unavailable")
+        result = agent.triage(alert)
+    except Exception as e:  # noqa: BLE001 - recorded, never silently dropped
+        logger.exception("Wazuh-pushed alert triage failed")
+        _write_triage_entry(
+            {
+                "alert": alert,
+                "result": {
+                    "verdict": None,
+                    "confidence": None,
+                    "recommended_action": None,
+                    "rationale": "",
+                    "evidence_used": [],
+                    "transcript": [],
+                    "verdict_error": _safe_error(e, "Triage failed for this alert."),
+                },
+                "rule_matches": rule_matches,
+                "needs_human_review": True,
+                "siem_provider": source,
+                "source": "wazuh-integration",
+                "received_at": received_at,
+            }
+        )
+        return
+    _write_triage_entry(
+        {
+            "alert": alert,
+            "result": asdict(result),
+            "rule_matches": rule_matches,
+            "needs_human_review": needs_human_review(result, rule_matches),
+            "siem_provider": source,
+            "source": "wazuh-integration",
+            "received_at": received_at,
+        }
+    )
+
+
+def _wazuh_worker_loop(q: Any) -> None:
+    agent = None
+    while True:
+        raw, received_at = q.get()
+        try:
+            if agent is None:
+                # Related-event lookups go to the same Wazuh indexer the alert
+                # came from; fall back to the default SIEM if that indexer isn't
+                # configured (or refuses its credentials) here.
+                siem = None
+                if cfg.WAZUH_HOST:
+                    try:
+                        from connectors.siem.wazuh import WazuhConnector
+
+                        siem = WazuhConnector(name="wazuh-integration")
+                    except Exception:  # noqa: BLE001
+                        logger.exception("Wazuh indexer unavailable for related-event lookups")
+                try:
+                    agent = TriageAgent(siem=siem)
+                except Exception:  # noqa: BLE001 - e.g. missing LLM key; logged per alert
+                    logger.exception("Could not start the triage agent for Wazuh alerts")
+            _wazuh_triage_one(agent, raw, received_at)
+        except Exception:  # noqa: BLE001 - the worker must never die
+            logger.exception("Wazuh alert worker error")
+        finally:
+            q.task_done()
+
+
+def _wazuh_alert_queue() -> Any:
+    global _wazuh_queue, _wazuh_worker
+    import queue
+
+    with _wazuh_lock:
+        if _wazuh_queue is None:
+            _wazuh_queue = queue.Queue(maxsize=max(1, int(cfg.WAZUH_INTEGRATION_QUEUE_MAX)))
+        if _wazuh_worker is None or not _wazuh_worker.is_alive():
+            _wazuh_worker = threading.Thread(
+                target=_wazuh_worker_loop, args=(_wazuh_queue,), name="wazuh-alerts", daemon=True
+            )
+            _wazuh_worker.start()
+        return _wazuh_queue
+
+
+@app.post(WAZUH_ALERT_ROUTE)
+def api_wazuh_alert():
+    """Receive one raw Wazuh alert (the JSON integratord writes to its alert
+    file) and queue it for L1 triage. 202 = accepted, 503 = queue full."""
+    import queue
+
+    if getattr(cfg, "WAZUH_INTEGRATION_TOKEN", ""):
+        # A configured integration token is mandatory for this route unless the
+        # caller is a dashboard admin - local trust alone is not enough.
+        if not _integration_token_ok():
+            user, role, _ = _identity()
+            if not (_auth_configured() and user and ROLES.get(role, 0) >= ROLES["admin"]):
+                return _unauthorized()
+    elif not _integration_token_ok():
+        denied = _require_role("admin")
+        if denied:
+            return denied
+
+    raw = request.get_json(force=True, silent=True)
+    if not isinstance(raw, dict) or not isinstance(raw.get("rule"), dict):
+        return jsonify({"error": "Expected one Wazuh alert JSON object with a 'rule' field."}), 400
+
+    try:
+        _wazuh_alert_queue().put_nowait((raw, time.strftime("%Y-%m-%dT%H:%M:%S")))
+    except queue.Full:
+        return jsonify({"error": "Triage queue is full - retry later."}), 503
+    return jsonify(
+        {
+            "queued": True,
+            "alert_id": raw.get("id"),
+            "rule_id": raw["rule"].get("id"),
+            "queue_depth": _wazuh_queue.qsize() if _wazuh_queue is not None else 0,
+        }
+    ), 202
 
 
 # --------------------------------------------------------------------------- #

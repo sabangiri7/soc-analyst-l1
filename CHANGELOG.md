@@ -9,6 +9,29 @@ the tag + `VERSION` + this file's latest section into a GitHub release.
 
 ## [Unreleased]
 
+### Added
+
+- **Wazuh MCP server** (`mcp_server.py`, `soc_mcp/`): exposes the 44 engineer tools and the
+  Approval Center to any MCP client over stdio or Streamable HTTP, against any Wazuh
+  deployment (`--env-file`). Writes go through the existing `registry.execute` gate and become
+  Approval Center proposals. `approve_proposal` / `execute_proposal` are hidden unless
+  `SOC_MCP_ALLOW_APPROVE` / `SOC_MCP_ALLOW_EXECUTE` are set. HTTP requires `SOC_MCP_TOKEN`
+  off loopback. Works with mcp 1.x and 2.x.
+- **Wazuh integratord integration** (`wazuh/integrations/custom-soc-l1`, `install.sh`): the
+  manager pushes alerts to the new `POST /api/wazuh/alert`, which queues them for background L1
+  triage. The route takes a scoped `WAZUH_INTEGRATION_TOKEN` (no access to any other route) and
+  answers 503 when `WAZUH_INTEGRATION_QUEUE_MAX` is reached.
+- `Dockerfile` and `wazuh/docker-compose.soc.yml`: dashboard plus MCP server next to the
+  bundled Wazuh stack, sharing one Approval Center volume.
+- `WAZUH_ALLOW_DEFAULT_ADMIN`: explicit opt-in for the lab `admin/admin` indexer credential on
+  a non-localhost host (e.g. `https://wazuh.indexer:9200` over a Docker network).
+
+### Fixed
+
+- The CLI's MCP client could not connect to HTTP MCP servers with `headers` on mcp 2.x
+  (`streamable_http_client()` has no `headers` argument), and `trust_read_only_hints`
+  ignored 2.x's snake_case `read_only_hint`.
+
 ### Fixed
 
 - Rule validation now allowlists `<rule>` attributes (id, level, maxsize, frequency, timeframe,

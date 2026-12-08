@@ -69,6 +69,32 @@ the terminal-agent handbook [`wazuh_docs/cli.md`](wazuh_docs/cli.md).
 
 ---
 
+## Drive your Wazuh from any MCP client + Wazuh integration
+
+`mcp_server.py` is an **MCP server** that exposes the engineer's 44 Wazuh tools
+and the Approval Center to Claude Desktop, Claude Code, Cursor and other MCP
+clients. Point it at your own manager, indexer and dashboard with `.env` or
+`--env-file`. READ tools run immediately. Writes become proposals that a human
+approves (or that you approve from the chat if you opt in with
+`SOC_MCP_ALLOW_APPROVE` / `SOC_MCP_ALLOW_EXECUTE`).
+
+```bash
+pip install -r requirements-mcp.txt
+claude mcp add wazuh-soc -- python $(pwd)/mcp_server.py --env-file /path/to/my-wazuh.env
+python mcp_server.py --transport http --host 0.0.0.0 --port 8765   # remote; needs SOC_MCP_TOKEN
+```
+
+In the other direction, `wazuh/integrations/custom-soc-l1` is a Wazuh
+**integratord integration**. The manager pushes matching alerts to the
+dashboard's `POST /api/wazuh/alert`, and the L1 agent triages them in the
+background. Install it into any manager (container or bare metal) with
+`wazuh/integrations/install.sh`, or run everything next to the bundled stack
+with `wazuh/docker-compose.soc.yml`.
+
+Full guide: [`docs/mcp_server.md`](docs/mcp_server.md).
+
+---
+
 ## Run the engineer as a terminal agent (CLI)
 
 The same SOC Engineer is available as a terminal agent — **one agent, two

@@ -95,11 +95,23 @@ Give the stack a minute and generate some load (e.g. `nmap -sT localhost` or
 a failed `sudo`) so there are alerts to triage, then hit
 **Test / Alerts / Run triage** on the Wazuh card in the dashboard.
 
+## Push alerts to the agent + MCP server (Docker)
+
+`docker-compose.soc.yml` adds the triage dashboard (`soc-agent`, :5001) and the
+Wazuh MCP server (`soc-mcp`, :8765) to this stack, and mounts the
+`custom-soc-l1` integration into the manager, so alerts at level 7 or above are
+triaged automatically. For the steps, see
+[`../docs/mcp_server.md`](../docs/mcp_server.md#3-all-of-it-next-to-the-bundled-wazuh-stack-docker).
+For your own (non-bundled) manager, use `integrations/install.sh`.
+
 ## Layout
 
 ```
 wazuh/
 ├── docker-compose.yml              # manager + indexer + dashboard
+├── docker-compose.soc.yml          # + SOC agent, MCP server, integration mounts
+├── soc.env.example                 # secrets for the SOC services (copy to soc.env)
+├── integrations/                   # custom-soc-l1 integratord script + install.sh
 ├── generate-certs.yml              # cert tool run (step 1)
 ├── config/
 │   ├── certs.yml                   # certificate node names/IPs

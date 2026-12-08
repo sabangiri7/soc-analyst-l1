@@ -1,0 +1,24 @@
+#!/bin/sh
+# Wazuh integratord launcher for custom-soc-l1.py - same pattern as the
+# manager's bundled integrations (slack, virustotal, ...): run the .py next to
+# this file with the manager's embedded Python, so nothing is installed on
+# the manager host. integratord passes: <alert_file> <api_key> <hook_url> [...].
+
+WPYTHON_BIN="framework/python/bin/python3"
+SCRIPT_PATH_NAME="$0"
+DIR_NAME="$(cd "$(dirname "${SCRIPT_PATH_NAME}")" && pwd -P)"
+SCRIPT_NAME="$(basename "${SCRIPT_PATH_NAME}")"
+
+case "${DIR_NAME}" in
+    */active-response/bin | */wodles*)
+        WAZUH_PATH="$(cd "${DIR_NAME}/../.." && pwd -P)" ;;
+    */bin | */integrations)
+        WAZUH_PATH="$(cd "${DIR_NAME}/.." && pwd -P)" ;;
+    *)
+        WAZUH_PATH="/var/ossec" ;;
+esac
+
+PYTHON="${WAZUH_PATH}/${WPYTHON_BIN}"
+[ -x "${PYTHON}" ] || PYTHON="$(command -v python3)"
+
+exec "${PYTHON}" "${DIR_NAME}/${SCRIPT_NAME}.py" "$@"

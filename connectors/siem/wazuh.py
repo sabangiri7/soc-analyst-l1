@@ -78,12 +78,13 @@ class WazuhConnector(SIEMConnector):
             and self.password == "admin"
             and self.host
             and not _looks_local(self.host)
+            and not getattr(cfg, "WAZUH_ALLOW_DEFAULT_ADMIN", False)
         ):
             raise ValueError(
                 f"Wazuh host '{self.host}' isn't local, but no WAZUH_PASSWORD "
                 "(or per-provider 'password') is set - refusing to connect with "
-                "the default admin/admin credential. Set a real password, or "
-                "explicitly pass password=admin if that's genuinely correct."
+                "the default admin/admin credential. Set a real password, or set "
+                "WAZUH_ALLOW_DEFAULT_ADMIN=true if that's genuinely correct (lab stacks)."
             )
         self.index = resolve_cfg(config, "index", cfg.WAZUH_INDEX) or DEFAULT_INDEX
         self.related_index = (

@@ -2,3 +2,5 @@
 config/wazuh_indexer_ssl_certs/
 *.pem
 *.key
+# SOC agent secrets for docker-compose.soc.yml
+soc.env

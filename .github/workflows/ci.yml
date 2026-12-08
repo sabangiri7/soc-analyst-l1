@@ -36,16 +36,19 @@ jobs:
           # cannot run without them. CI should exercise the real front end, not
           # the PlainReader fallback.
           pip install -r requirements-cli.txt
+          # Optional MCP SDK: exercises the MCP client and the Wazuh MCP server
+          # transports (tests skip them when it is absent).
+          pip install -r requirements-mcp.txt
           pip install ruff coverage bandit
 
       - name: Lint (ruff)
-        run: ruff check --output-format concise agent cli connectors llm rag tools approvals.py approval_executor.py audit.py config.py dashboard.py permissions.py rules.py siem_providers.py agent_control.py main.py run.py *.py scripts_*.py
+        run: ruff check --output-format concise agent cli connectors llm rag tools soc_mcp approvals.py approval_executor.py audit.py config.py dashboard.py permissions.py rules.py siem_providers.py agent_control.py main.py run.py *.py scripts_*.py
 
       - name: Python 3.11 syntax compatibility (f-string gate)
         run: python scripts/check_py311_syntax.py
 
       - name: Security scan (bandit, medium+)
-        run: bandit -q -lll -r agent cli connectors llm rag tools dashboard.py approvals.py permissions.py approval_executor.py audit.py config.py
+        run: bandit -q -lll -r agent cli connectors llm rag tools soc_mcp mcp_server.py dashboard.py approvals.py permissions.py approval_executor.py audit.py config.py
 
       - name: Tests + coverage (offline, MOCK_MODE)
         run: |

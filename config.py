@@ -226,6 +226,10 @@ class Config:
     WAZUH_RELATED_INDEX = os.getenv("WAZUH_RELATED_INDEX", "wazuh-archives-*")
     WAZUH_VERIFY_SSL = _bool("WAZUH_VERIFY_SSL", False)  # self-signed by default
     WAZUH_CA_CERT = os.getenv("WAZUH_CA_CERT", "")
+    # The indexer connector refuses admin/admin on a non-local host. Lab stacks
+    # reached over a Docker network (https://wazuh.indexer:9200) genuinely use
+    # it; this is the explicit opt-in for that case. Never set it in production.
+    WAZUH_ALLOW_DEFAULT_ADMIN = _bool("WAZUH_ALLOW_DEFAULT_ADMIN", False)
 
     # --- Wazuh manager REST API (rules / decoders / logtest / agents) ---
     # This is a *different* surface from the indexer above: the manager API
@@ -246,6 +250,18 @@ class Config:
     WAZUH_DASHBOARD_USERNAME = os.getenv("WAZUH_DASHBOARD_USERNAME", "admin")
     WAZUH_DASHBOARD_PASSWORD = os.getenv("WAZUH_DASHBOARD_PASSWORD", "")
     WAZUH_DASHBOARD_VERIFY_SSL = _bool("WAZUH_DASHBOARD_VERIFY_SSL", False)
+
+    # --- Wazuh integratord push (wazuh/integrations/custom-soc-l1) ---
+    # The manager POSTs each matching alert to POST /api/wazuh/alert; this is
+    # the Bearer token it must send (<api_key> in the <integration> block).
+    # Scoped to that one route, so the manager never holds a dashboard admin
+    # token. Empty = the route only accepts an admin dashboard identity (or
+    # local trust when dashboard auth is off entirely).
+    WAZUH_INTEGRATION_TOKEN = os.getenv("WAZUH_INTEGRATION_TOKEN", "")
+    # Alerts waiting for triage; beyond this the route answers 503 and the
+    # manager logs the failed delivery rather than the dashboard growing
+    # without bound during an alert storm.
+    WAZUH_INTEGRATION_QUEUE_MAX = int(os.getenv("WAZUH_INTEGRATION_QUEUE_MAX", "200"))
 
     # --- AI SOC engineer: tool layer limits & gates ---
     # Who the audit log and approval center attribute actions to (a free-text

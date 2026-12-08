@@ -1,0 +1,14 @@
+<!-- Paste inside <ossec_config> of the MANAGER's ossec.conf (or run install.sh,
+     which does this for you, idempotently). integratord then runs
+     integrations/custom-soc-l1 for every alert at or above <level>. -->
+<!-- BEGIN custom-soc-l1 -->
+<integration>
+  <name>custom-soc-l1</name>
+  <hook_url>http://soc-agent:5001/api/wazuh/alert</hook_url>
+  <api_key>REPLACE_WITH_WAZUH_INTEGRATION_TOKEN</api_key>
+  <level>7</level>
+  <alert_format>json</alert_format>
+  <!-- optional filters: <group>authentication_failed,web</group>  <rule_id>5710,5712</rule_id> -->
+  <!-- optional for an https hook: <options>{"verify_tls": true, "ca_file": "/var/ossec/etc/soc-ca.pem"}</options> -->
+</integration>
+<!-- END custom-soc-l1 -->

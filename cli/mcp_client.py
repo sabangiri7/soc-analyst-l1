@@ -201,13 +201,27 @@ class MCPManager:
                 )  # keep server stderr off the REPL
                 read, write = await stack.enter_async_context(stdio_client(params, errlog=devnull))
             else:
-                try:
+                headers = spec.get("headers") or None
+                try:  # mcp 1.x
                     from mcp.client.streamable_http import streamablehttp_client as http_client
-                except ImportError:
+
+                    transport = http_client(spec["url"], headers=headers)
+                except ImportError:  # mcp 2.x: headers travel on the HTTP client
                     from mcp.client.streamable_http import streamable_http_client as http_client
-                streams = await stack.enter_async_context(
-                    http_client(spec["url"], headers=spec.get("headers") or None)
-                )
+
+                    client = None
+                    if headers:
+                        try:
+                            from mcp.shared._httpx_utils import create_mcp_http_client
+
+                            client = create_mcp_http_client(headers=headers)
+                        except ImportError:
+                            import httpx2
+
+                            client = httpx2.AsyncClient(headers=headers)
+                        await stack.enter_async_context(client)
+                    transport = http_client(spec["url"], http_client=client)
+                streams = await stack.enter_async_context(transport)
                 read, write = streams[0], streams[1]
             session = await stack.enter_async_context(ClientSession(read, write))
             await session.initialize()
@@ -220,7 +234,11 @@ class MCPManager:
         tools = []
         for t in getattr(listed, "tools", []) or []:
             ann = getattr(t, "annotations", None)
-            hinted = bool(getattr(ann, "readOnlyHint", False)) if ann else False
+            hinted = (
+                bool(getattr(ann, "readOnlyHint", None) or getattr(ann, "read_only_hint", None))
+                if ann
+                else False
+            )
             schema = getattr(t, "inputSchema", None) or getattr(t, "input_schema", None) or {}
             tools.append(
                 MCPTool(
