@@ -1,8 +1,8 @@
-# Optional: MCP support - the terminal agent's MCP client (scripts_engineer_cli.py)
-# and the Wazuh MCP server (mcp_server.py).
+# Optional: MCP support - the terminal agent's MCP client (cli/engineer.py)
+# and the Wazuh MCP server (scripts/mcp_server.py).
 # pip install -r requirements-mcp.txt   (works with mcp 1.x and 2.x)
 mcp>=1.10
-# HTTP transport for the MCP *server* (mcp_server.py --transport http). Usually
+# HTTP transport for the MCP *server* (scripts/mcp_server.py --transport http). Usually
 # pulled in by `mcp` already; listed so the server never depends on that.
 starlette>=0.27
 uvicorn>=0.23

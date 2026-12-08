@@ -1,5 +1,5 @@
 """
-Offline tests for metrics.py - synthetic data/triage_log.jsonl and
+Offline tests for soc/triage/metrics.py - synthetic data/triage_log.jsonl and
 data/feedback_log.jsonl, no network, MOCK_MODE only.
 
 Run: python -m unittest tests.test_metrics -v
@@ -40,7 +40,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
         return path
 
     def test_empty_log_returns_zeroed_result(self):
-        import metrics
+        from soc.triage import metrics
 
         path = self._log([])
         # Hermetic: also point feedback at an empty file so this test never
@@ -55,13 +55,13 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertIsNone(m["analyst_agreement"])
 
     def test_missing_log_file_is_treated_as_empty(self):
-        import metrics
+        from soc.triage import metrics
 
         m = metrics.compute_metrics(log_path="/tmp/definitely-does-not-exist-12345.jsonl")
         self.assertEqual(m["total_alerts"], 0)
 
     def test_verdict_totals_and_needs_review_rate(self):
-        import metrics
+        from soc.triage import metrics
 
         path = self._log(
             [
@@ -84,7 +84,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertAlmostEqual(m["needs_human_review_rate"], 1 / 3)
 
     def test_verdict_by_day_groups_on_ts_prefix(self):
-        import metrics
+        from soc.triage import metrics
 
         path = self._log(
             [
@@ -102,7 +102,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
                 },
                 {
                     "result": {"verdict": "escalate", "confidence": 0.4}
-                },  # no ts (main.py/dashboard.py shape)
+                },  # no ts (soc/triage/batch.py/dashboard.py shape)
             ]
         )
         m = metrics.compute_metrics(log_path=path)
@@ -113,7 +113,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertEqual(m["verdict_by_day"]["unknown"], {"escalate": 1})
 
     def test_confidence_distribution_buckets(self):
-        import metrics
+        from soc.triage import metrics
 
         path = self._log(
             [
@@ -132,19 +132,19 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertEqual(dist["0.9-1.0"], 2)
 
     def test_by_provider_handles_both_log_shapes(self):
-        import metrics
+        from soc.triage import metrics
 
         path = self._log(
             [
-                # dashboard.py's on-demand triage shape
+                # soc/web/dashboard.py's on-demand triage shape
                 {
                     "siem_provider": {"id": "env-splunk", "name": "Splunk (env)"},
                     "result": {"verdict": "x"},
                     "needs_human_review": True,
                 },
-                # run.py's watch-loop shape
+                # soc/ops/watcher.py's watch-loop shape
                 {"provider": "wazuh", "result": {"verdict": "x"}, "needs_human_review": False},
-                # main.py demo/live shape - no provider info at all
+                # soc/triage/batch.py demo/live shape - no provider info at all
                 {"result": {"verdict": "x"}, "needs_human_review": False},
             ]
         )
@@ -155,7 +155,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertEqual(m["by_provider"]["unknown"]["count"], 1)
 
     def test_top_rules_ranked_by_trigger_count_with_true_positive_rate(self):
-        import metrics
+        from soc.triage import metrics
 
         path = self._log(
             [
@@ -193,7 +193,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertEqual(m["top_rules"][0]["name"], "Brute force")
 
     def test_analyst_agreement_from_feedback_log(self):
-        import metrics
+        from soc.triage import metrics
 
         log_path = self._log([{"result": {"verdict": "x"}}])
         fb_path = _tmp_jsonl(
@@ -210,7 +210,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertAlmostEqual(m["analyst_agreement"]["agreement_rate"], 2 / 3)
 
     def test_analyst_agreement_breaks_down_by_analyst(self):
-        import metrics
+        from soc.triage import metrics
 
         log_path = self._log([{"result": {"verdict": "x"}}])
         fb_path = _tmp_jsonl(
@@ -231,7 +231,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertEqual(by_analyst["unknown"]["reviewed"], 1)
 
     def test_malformed_lines_are_skipped_not_fatal(self):
-        import metrics
+        from soc.triage import metrics
 
         tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False)
         tmp.write("not valid json\n")
@@ -242,7 +242,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertEqual(m["total_alerts"], 1)
 
     def test_since_ts_excludes_entries_before_cutoff(self):
-        import metrics
+        from soc.triage import metrics
 
         path = self._log(
             [
@@ -262,7 +262,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertEqual(m["verdict_totals"], {"false_positive": 1})
 
     def test_since_ts_excludes_entries_with_no_timestamp(self):
-        import metrics
+        from soc.triage import metrics
 
         path = self._log(
             [
@@ -275,7 +275,7 @@ class TestComputeMetricsOffline(unittest.TestCase):
         self.assertEqual(m["total_alerts"], 1)  # only the ts-bearing entry counts
 
     def test_no_since_ts_includes_everything_regardless_of_timestamp(self):
-        import metrics
+        from soc.triage import metrics
 
         path = self._log(
             [
@@ -290,13 +290,13 @@ class TestComputeMetricsOffline(unittest.TestCase):
 class TestMetricsRouteOffline(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         cls.client = app.test_client()
 
     def test_metrics_route(self):
-        from config import cfg
+        from soc.config import cfg
 
         path = _tmp_jsonl([{"result": {"verdict": "true_positive", "confidence": 0.9}}])
         orig = cfg.TRIAGE_LOG_PATH

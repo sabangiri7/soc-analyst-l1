@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from guard import sanitize_text
+from soc.core.guard import sanitize_text
 
 DEFAULT_SKILLS_ROOT = Path(__file__).resolve().parent.parent / "skills"
 _NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")

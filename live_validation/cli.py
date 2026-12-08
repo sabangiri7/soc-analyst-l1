@@ -12,7 +12,7 @@ import argparse
 import sys
 from typing import Any
 
-from config import cfg
+from soc.config import cfg
 
 SCENARIO_ORDER = [
     "env_baseline",

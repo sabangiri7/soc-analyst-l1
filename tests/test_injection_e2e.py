@@ -33,10 +33,12 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import approvals  # noqa: E402
-import guard  # noqa: E402
-from config import cfg  # noqa: E402
 from llm.base import LLMResponse, ToolCall  # noqa: E402
+from soc.config import cfg  # noqa: E402
+from soc.core import (
+    approvals,  # noqa: E402
+    guard,  # noqa: E402
+)
 from tools.base import BaseWazuhTool, Permission, ToolContext  # noqa: E402
 
 POISON = (

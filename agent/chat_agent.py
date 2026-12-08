@@ -27,25 +27,25 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import guard
-import lookup_tables as lookup
 from agent import prompt_profile
-from config import cfg
 from connectors.siem import SIEMConnector
 from llm import get_provider
-from siem_providers import (
+from soc.config import cfg
+from soc.core import guard
+from soc.ops.siem_providers import (
     add_provider as store_add_provider,
 )
-from siem_providers import (
+from soc.ops.siem_providers import (
     connector_for,
     load_providers,
 )
-from siem_providers import (
+from soc.ops.siem_providers import (
     get_provider as store_get_provider,
 )
-from siem_providers import (
+from soc.ops.siem_providers import (
     remove_provider as store_remove_provider,
 )
+from soc.triage import lookup_tables as lookup
 
 # Shared with the SOC engineer and the triage analyst, so all three get the
 # same audit logging, the same honest "no results" note, and the same
@@ -95,7 +95,8 @@ SYSTEM_PROMPT_DEFAULT = SYSTEM_PROMPT_DEFAULT + "\n\n" + guard.SYSTEM_GUARD_NOTI
 # The answer_user line is NOT in the authored brief but is kept: it is this
 # loop's termination contract, and without it the turn has no result to return.
 # --------------------------------------------------------------------------- #
-SYSTEM_PROMPT_DETAILED = """You are the conversational half of an L1 SOC Analyst \
+SYSTEM_PROMPT_DETAILED = (
+    """You are the conversational half of an L1 SOC Analyst \
 agent. The unattended triage half runs separately; you are what an on-call analyst \
 talks to. Answer questions and take read/write actions on their SIEM dashboard and \
 lookup tables, always grounded in evidence you actually retrieved.
@@ -126,7 +127,9 @@ that appear in logs or config.
 Finish every answer by calling `answer_user` with your reply text and any structured \
 data you collected. Be concise, structured, and evidence-first.
 
-""" + guard.SYSTEM_GUARD_NOTICE
+"""
+    + guard.SYSTEM_GUARD_NOTICE
+)
 
 SYSTEM_PROMPT = prompt_profile.resolve(SYSTEM_PROMPT_DEFAULT, SYSTEM_PROMPT_DETAILED)
 

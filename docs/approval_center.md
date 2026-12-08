@@ -1,7 +1,7 @@
 # Approval Center
 
 Where every PROPOSE/EXECUTE proposal lives until a human decides. Backed by
-`data/approvals.json` (gitignored); store access goes through `approvals.py`.
+`data/approvals.json` (gitignored); store access goes through `soc/core/approvals.py`.
 
 ## Lifecycle
 
@@ -44,8 +44,8 @@ includes `proposal_rejected` (rejections record the reason) and the CLI's
 
 ## Terminal (CLI) operator face
 
-The terminal agent (`scripts_engineer_cli.py`) is a second face on **this
-same** lifecycle — the CLI calls the same `approvals.py` functions the
+The terminal agent (`cli/engineer.py`) is a second face on **this
+same** lifecycle — the CLI calls the same `soc/core/approvals.py` functions the
 dashboard endpoints call:
 
 - `/proposals [status]` lists the store; `/proposals <id>` prints the full

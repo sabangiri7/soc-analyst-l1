@@ -1,6 +1,6 @@
 """
 Connections from the terminal - /providers, /connect, /disconnect, /test,
-/model. Reuses siem_providers.py (the same store the dashboard uses) and
+/model. Reuses soc/ops/siem_providers.py (the same store the dashboard uses) and
 llm.get_provider, so nothing here is a parallel implementation.
 
 Secrets are read with getpass (never echoed, never printed back): listings
@@ -14,8 +14,8 @@ import getpass
 from collections.abc import Callable
 from typing import Any
 
-import siem_providers as store
-from config import cfg
+from soc.config import cfg
+from soc.ops import siem_providers as store
 
 _MODEL_ATTRS = {
     "anthropic": "ANTHROPIC_MODEL",

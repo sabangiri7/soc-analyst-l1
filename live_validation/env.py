@@ -2,7 +2,7 @@
 and preflight availability checks.
 
 Execution semantics replicate the dashboard's Approval Center implementation
-exactly (see dashboard.py `api_proposal_execute`): an approved proposal carries
+exactly (see soc/web/dashboard.py `api_proposal_execute`): an approved proposal carries
 the exact action + payload, and tools.registry.execute re-runs the real tool
 with that stored payload - no LLM, no display blob, no re-derivation.
 """
@@ -16,7 +16,7 @@ from typing import Any, Callable
 
 import requests  # module-level so hermetic tests can patch live_validation.env.requests
 
-from config import cfg
+from soc.config import cfg
 from tools.base import ToolContext
 
 
@@ -65,7 +65,7 @@ class LiveEnv:
                            user=user or self.by, agent=agent)
 
     def approve(self, proposal: dict[str, Any], by: str | None = None) -> dict[str, Any]:
-        import approvals
+        from soc.core import approvals
         return approvals.approve(proposal["id"], by or self.by, path=self.approvals_path)
 
     def propose(self, tool_name: str, params: dict[str, Any],
@@ -81,7 +81,7 @@ class LiveEnv:
         """Deterministic execution of an approved proposal (mirrors the
         dashboard execute endpoint). EXECUTE-level actions require the
         `confirm` flag on top of approval."""
-        import approvals
+        from soc.core import approvals
         from tools.registry import execute as run_tool
 
         p = approvals.get_proposal(proposal["id"], path=self.approvals_path)
@@ -127,7 +127,7 @@ class LiveEnv:
         return list(self._kb.query(collection, query, n_results=top_k))
 
     def approvals_count(self, status: str | None = None) -> int:
-        import approvals
+        from soc.core import approvals
         return len(approvals.list_proposals(status, path=self.approvals_path))
 
     def audit_count(self) -> int:

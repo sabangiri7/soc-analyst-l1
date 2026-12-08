@@ -3,7 +3,7 @@ Shared logic for snapshotting Wazuh manager rules into the LOCAL RAG store.
 
 Used by:
   - tools/rag/ingest.py   (the AI SOC engineer's `ingest_wazuh_rules` tool)
-  - scripts_ingest_wazuh_rules.py (ops CLI for re-syncing the corpus)
+  - scripts/ingest_wazuh_rules.py (ops CLI for re-syncing the corpus)
 
 Rules are pulled READ-only from the manager's /rules endpoint and upserted
 into the existing `wazuh_docs` collection with kind="wazuh-rule" and a stable

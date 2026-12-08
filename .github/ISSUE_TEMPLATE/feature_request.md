@@ -17,9 +17,9 @@ assignees: ""
 The tool layer runs READ/PROPOSE/EXECUTE-gated operations against a SIEM and
 Wazuh. A feature that touches:
 
-- which tools exist or what they may do (`tools/`, `permissions.py`)
-- approval / execution semantics (`approvals.py`, `approval_executor.py`)
-- dashboard auth / roles (`dashboard.py`, `config.py`)
+- which tools exist or what they may do (`tools/`, `soc/core/permissions.py`)
+- approval / execution semantics (`soc/core/approvals.py`, `soc/core/approval_executor.py`)
+- dashboard auth / roles (`soc/web/dashboard.py`, `soc/config.py`)
 - new runtime dependencies (`requirements.txt` changes need justification +
   license check in the PR)
 

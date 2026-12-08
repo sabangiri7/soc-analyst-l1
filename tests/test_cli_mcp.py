@@ -14,9 +14,9 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import guard  # noqa: E402
 from cli.mcp_client import MCPManager, mcp_available  # noqa: E402
 from llm.base import LLMResponse, ToolCall  # noqa: E402
+from soc.core import guard  # noqa: E402
 
 FIXTURE = str(Path(__file__).parent / "fixtures" / "mcp_threatintel_server.py")
 
@@ -70,7 +70,7 @@ class TestMCPEndToEnd(unittest.TestCase):
             ]
         )
         llm = AgentLLM(inner, MiddlewareConfig(mcp=self.mgr))
-        with mock.patch("audit.audit_log"):
+        with mock.patch("soc.core.audit.audit_log"):
             llm.chat(
                 system="s",
                 messages=[{"role": "user", "content": "check 1.2.3.4"}],
@@ -94,7 +94,7 @@ class TestMCPEndToEnd(unittest.TestCase):
         )
         llm = AgentLLM(inner, MiddlewareConfig(mcp=self.mgr, mcp_approver=None))
         with (
-            mock.patch("audit.audit_log") as audit_log,
+            mock.patch("soc.core.audit.audit_log") as audit_log,
             mock.patch.object(self.mgr, "call") as call,
         ):
             llm.chat(

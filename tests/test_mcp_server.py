@@ -1,4 +1,4 @@
-"""Tests for the Wazuh MCP server (soc_mcp/, mcp_server.py).
+"""Tests for the Wazuh MCP server (soc/mcp_server/, scripts/mcp_server.py).
 
 The core tests need no `mcp` package and no Wazuh: the registry/executor are
 patched and the Approval Center / audit / triage stores point at a temp dir.
@@ -19,10 +19,10 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import approvals  # noqa: E402
 from cli.mcp_client import MCPManager, mcp_available  # noqa: E402
-from config import cfg  # noqa: E402
-from soc_mcp.core import SocMCPCore  # noqa: E402
+from soc.config import cfg  # noqa: E402
+from soc.core import approvals  # noqa: E402
+from soc.mcp_server.core import SocMCPCore  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -200,7 +200,7 @@ class TestTriageResults(_TempStores):
 
 class TestConnectionStatus(_TempStores):
     def test_reports_each_surface_without_raising(self):
-        from soc_mcp.core import _Unavailable
+        from soc.mcp_server.core import _Unavailable
 
         ctx = mock.Mock()
         ctx.wazuh = _Unavailable("Wazuh manager API", RuntimeError("no password"))
@@ -215,7 +215,7 @@ class TestConnectionStatus(_TempStores):
 @unittest.skipUnless(mcp_available(), "optional 'mcp' package not installed")
 class TestTransports(unittest.TestCase):
     def test_http_refuses_network_bind_without_token(self):
-        from soc_mcp import server
+        from soc.mcp_server import server
 
         with self.assertRaises(SystemExit):
             server.build_http_app(SocMCPCore(ctx_factory=lambda *a: None), host="0.0.0.0")
@@ -223,7 +223,7 @@ class TestTransports(unittest.TestCase):
         self.assertFalse(server.is_loopback("0.0.0.0"))
 
     def test_bearer_gate(self):
-        from soc_mcp.server import BearerAuth
+        from soc.mcp_server.server import BearerAuth
 
         async def inner(scope, receive, send):
             await send({"type": "http.response.start", "status": 200, "headers": []})
@@ -251,7 +251,7 @@ class TestTransports(unittest.TestCase):
                 {
                     "soc": {
                         "command": sys.executable,
-                        "args": [str(REPO / "mcp_server.py"), "--workdir", wd],
+                        "args": [str(REPO / "scripts" / "mcp_server.py"), "--workdir", wd],
                         "env": {"MOCK_MODE": "true", "LLM_PROVIDER": "mock"},
                         "read_only_tools": ["list_proposals"],
                     }

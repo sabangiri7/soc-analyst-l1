@@ -17,8 +17,9 @@ lands on `main` except through a reviewed PR; there is no direct push.
    (`fix(sec): …`, `feat(cli): …`, `docs: …`, `chore: …`).
 4. **Lint & security gates must stay green:**
    ```bash
-   ruff check agent cli connectors llm rag tools *.py     # pyflakes-clean, noqa-honoring
-   bandit -q -lll -r agent cli connectors llm rag tools   # no High/Medium
+   ruff check agent cli connectors llm rag tools soc scripts soc.py   # lint
+   ruff format --check agent cli connectors llm rag tools soc scripts soc.py tests
+   bandit -q -lll -r agent cli connectors llm rag tools soc soc.py   # no High/Medium
    venv/bin/python -m coverage run -m unittest discover -s tests -p "test_*.py" && \
      venv/bin/python -m coverage report                  # coverage not decreased
    ```
@@ -51,9 +52,9 @@ MOCK_MODE=true venv/bin/python -m unittest discover -s tests -p "test_*.py"
 |---|---|
 | Alert triage agent | `agent/triage_agent.py`, `agent/chat_agent.py` |
 | AI SOC Engineer (Wazuh) | `agent/soc_engineer.py`, `tools/registry.py`, `tools/wazuh/*` |
-| Permission model | `permissions.py`, `approvals.py`, `approval_executor.py` |
-| Dashboard + Approval Center | `dashboard.py`, `agent_control.py` |
-| Terminal CLI / MCP / sub-agents | `cli/*`, `scripts_engineer_cli.py` |
+| Permission model | `soc/core/permissions.py`, `soc/core/approvals.py`, `soc/core/approval_executor.py` |
+| Dashboard + Approval Center | `soc/web/dashboard.py`, `soc/ops/agent_control.py` |
+| Terminal CLI / MCP / sub-agents | `cli/*`, `cli/engineer.py` |
 | SIEM connectors | `connectors/siem/*`, `tools/indexer.py` |
 
 ## Reuse & licensing

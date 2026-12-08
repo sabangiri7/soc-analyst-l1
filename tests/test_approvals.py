@@ -18,9 +18,11 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import approvals  # noqa: E402
-import permissions  # noqa: E402
-from config import cfg  # noqa: E402
+from soc.config import cfg  # noqa: E402
+from soc.core import (
+    approvals,  # noqa: E402
+    permissions,  # noqa: E402
+)
 from tools.base import Permission  # noqa: E402
 
 
@@ -129,7 +131,7 @@ class TestExpiry(_TempStore):
     def test_stale_pending_cannot_be_approved_even_without_a_list_call(self):
         cfg.APPROVAL_EXPIRY_SECONDS = 60
         p = self.propose()
-        with mock.patch("approvals._now", return_value=time.time() + 120):
+        with mock.patch("soc.core.approvals._now", return_value=time.time() + 120):
             with self.assertRaises(ValueError) as cm:
                 approvals.approve(p["id"], "bob", path=self.path)
         self.assertIn("expired", str(cm.exception))
@@ -138,7 +140,7 @@ class TestExpiry(_TempStore):
         cfg.APPROVAL_EXECUTION_WINDOW_SECONDS = 60
         p = self.propose()
         approvals.approve(p["id"], "bob", path=self.path)
-        with mock.patch("approvals._now", return_value=time.time() + 120):
+        with mock.patch("soc.core.approvals._now", return_value=time.time() + 120):
             with self.assertRaises(ValueError):
                 approvals.claim_for_execution(p["id"], "bob", path=self.path)
         self.assertEqual(approvals.get_proposal(p["id"], path=self.path)["status"], "expired")
@@ -147,7 +149,7 @@ class TestExpiry(_TempStore):
         cfg.APPROVAL_EXECUTION_WINDOW_SECONDS = 0
         p = self.propose()
         approvals.approve(p["id"], "bob", path=self.path)
-        with mock.patch("approvals._now", return_value=time.time() + 10**6):
+        with mock.patch("soc.core.approvals._now", return_value=time.time() + 10**6):
             approvals.claim_for_execution(p["id"], "bob", path=self.path)
 
 
@@ -233,7 +235,7 @@ class TestToolGate(unittest.TestCase):
 class TestDashboardRoutes(_TempStore):
     def setUp(self):
         super().setUp()
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         self.client = app.test_client()
@@ -303,7 +305,7 @@ class TestAuthDisabledApproval(_TempStore):
 
     def setUp(self):
         super().setUp()
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         self.client = app.test_client()
@@ -359,7 +361,7 @@ class TestAuthConfiguredStillEnforced(_TempStore):
 
     def setUp(self):
         super().setUp()
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         self.client = app.test_client()
@@ -392,7 +394,7 @@ class TestRoles(_TempStore):
 
     def setUp(self):
         super().setUp()
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         self.client = app.test_client()
@@ -425,9 +427,9 @@ class TestRoles(_TempStore):
         self.assertEqual(r.status_code, 403, r.get_json())
 
     def test_admin_role_omitted_defaults_to_admin(self):
-        from dashboard import _token_user
+        from soc.web.dashboard import _token_user
 
-        with mock.patch("dashboard._supplied_token", return_value="tokA"):
+        with mock.patch("soc.web.dashboard._supplied_token", return_value="tokA"):
             self.assertEqual(_token_user(), ("alice", "admin"))
 
     def test_viewer_can_still_read(self):
@@ -436,10 +438,10 @@ class TestRoles(_TempStore):
         )
 
     def test_unknown_role_falls_back_to_admin_not_bypass(self):
-        from dashboard import _token_user
+        from soc.web.dashboard import _token_user
 
         cfg.DASHBOARD_USERS = "dave:tokD:superuser"
-        with mock.patch("dashboard._supplied_token", return_value="tokD"):
+        with mock.patch("soc.web.dashboard._supplied_token", return_value="tokD"):
             self.assertEqual(_token_user(), ("dave", "admin"))
 
 
@@ -531,7 +533,7 @@ class TestProposalRouteRoles(_TempStore):
 
     def setUp(self):
         super().setUp()
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         self.client = app.test_client()

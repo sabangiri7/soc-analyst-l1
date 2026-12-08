@@ -6,6 +6,7 @@ Builds the bottom toolbar line showing:
 
 All state is passed in as a dict; no global mutable state is used.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -54,9 +55,7 @@ def build_status_line(state: dict[str, Any]) -> str:
         return " | ".join(parts).strip()
 
     # Royal accent on separators, light text on segments
-    return f"{ROYAL_LIGHT} | ".join(
-        f"{SEG}" for SEG in parts
-    ).strip()
+    return f"{ROYAL_LIGHT} | ".join(f"{SEG}" for SEG in parts).strip()
 
 
 def get_status_state(

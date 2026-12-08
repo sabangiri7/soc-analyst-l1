@@ -4,11 +4,11 @@ Two pieces connect this project to your Wazuh:
 
 | Direction | What | Entry point |
 |---|---|---|
-| **You → Wazuh** | An MCP server. Claude Desktop, Claude Code, Cursor or any other MCP client drives *your* Wazuh through the engineer's 44 typed tools, behind the same approval gate the dashboard uses | `mcp_server.py` |
+| **You → Wazuh** | An MCP server. Claude Desktop, Claude Code, Cursor or any other MCP client drives *your* Wazuh through the engineer's 44 typed tools, behind the same approval gate the dashboard uses | `scripts/mcp_server.py` |
 | **Wazuh → agent** | A Wazuh `integratord` integration. The manager pushes every matching alert to the L1 triage agent | `wazuh/integrations/` + `POST /api/wazuh/alert` |
 
 ```
- MCP client ──stdio/HTTP──▶ mcp_server.py ──▶ tools/registry.py ──▶ Wazuh manager API :55000
+ MCP client ──stdio/HTTP──▶ scripts/mcp_server.py ──▶ tools/registry.py ──▶ Wazuh manager API :55000
  (Claude, …)                     │                                 Wazuh indexer      :9200
                                  ▼                                 Wazuh dashboard    :443
                        data/approvals.json ◀── dashboard Approval Center
@@ -24,8 +24,13 @@ Two pieces connect this project to your Wazuh:
 
 ```bash
 pip install -r requirements.txt -r requirements-mcp.txt
-python mcp_server.py --list-tools        # sanity check, no Wazuh needed
+python scripts/mcp_server.py --list-tools        # sanity check, no Wazuh needed
 ```
+
+`python3 soc.py` already runs the server over HTTP at `http://127.0.0.1:8765/mcp`
+(`START_MCP`, `SOC_MCP_HOST`, `SOC_MCP_PORT` in `.env`). Use
+`scripts/mcp_server.py` (stdio) only when the client launches the server itself,
+as Claude Desktop does.
 
 ### Point it at your Wazuh
 
@@ -62,7 +67,7 @@ controls what the account is able to do at all.
 Claude Code:
 
 ```bash
-claude mcp add wazuh-soc -- python /path/to/soc-analyst-l1/mcp_server.py --env-file /path/to/prod-wazuh.env
+claude mcp add wazuh-soc -- python /path/to/soc-analyst-l1/scripts/mcp_server.py --env-file /path/to/prod-wazuh.env
 ```
 
 Claude Desktop (`claude_desktop_config.json`) or any client using the same
@@ -90,7 +95,7 @@ To manage several Wazuh deployments, register one server per env file
 
 ```bash
 SOC_MCP_TOKEN=$(openssl rand -hex 32) \
-python mcp_server.py --transport http --host 0.0.0.0 --port 8765
+python scripts/mcp_server.py --transport http --host 0.0.0.0 --port 8765
 ```
 
 * The endpoint is `http://<host>:8765/mcp` (Streamable HTTP). `GET /healthz` is open
@@ -119,7 +124,7 @@ claude mcp add --transport http wazuh-soc http://soc-host:8765/mcp \
 | Helpers | `wazuh_connection_status`, `get_triage_results` | READ |
 
 **Default (both flags off):** the model proposes, and a person approves and
-executes in the dashboard (`python dashboard.py` → Approval Center). This is
+executes in the dashboard (`python soc.py` → Approval Center). This is
 the recommended setting for production managers.
 
 **Flags on:** you can apply changes from the chat ("approve and apply
@@ -150,8 +155,12 @@ in `data/triage_log.jsonl`, the dashboard, and MCP `get_triage_results`.
 ```bash
 # .env
 WAZUH_INTEGRATION_TOKEN=$(openssl rand -hex 32)   # the manager's token, valid ONLY for /api/wazuh/alert
-DASHBOARD_TOKEN=...                               # needed anyway once you bind beyond 127.0.0.1
-python dashboard.py --host 0.0.0.0 --port 5001
+DASHBOARD_TOKEN=...                               # required once DASHBOARD_HOST is not 127.0.0.1
+DASHBOARD_HOST=0.0.0.0                            # so the manager can reach it
+```
+
+```bash
+python3 soc.py
 ```
 
 ### Manager side (any Wazuh manager)
@@ -196,12 +205,15 @@ docker compose -f generate-certs.yml run --rm generator          # first time on
 docker compose -f docker-compose.yml -f docker-compose.soc.yml up -d --build
 ```
 
-| Service | URL (host) | |
-|---|---|---|
-| `soc-agent` | http://127.0.0.1:5001/?token=$DASHBOARD_TOKEN | dashboard, Approval Center, alert ingest |
-| `soc-mcp` | http://127.0.0.1:8765/mcp | MCP server (Bearer `SOC_MCP_TOKEN`) |
+One service, `soc-agent`, runs `python soc.py`:
 
-Both services share the `soc_data` volume, so one Approval Center serves both.
+| Part | URL (host) | |
+|---|---|---|
+| dashboard | http://127.0.0.1:5001/?token=$DASHBOARD_TOKEN | dashboard, Approval Center, alert ingest |
+| mcp | http://127.0.0.1:8765/mcp | MCP server (Bearer `SOC_MCP_TOKEN`) |
+| watcher | – | polls the Wazuh indexer (`SIEM_PROVIDER=wazuh`) |
+
+`data/` lives on the `soc_data` volume.
 The manager mounts the integration scripts read-only. The lab stack really does
 use `admin/admin` for the indexer, so `soc.env.example` sets
 `WAZUH_ALLOW_DEFAULT_ADMIN=true`. Remove it once you change that password.

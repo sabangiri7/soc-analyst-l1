@@ -19,8 +19,8 @@ from typing import Any
 
 import requests
 
-from config import cfg
 from llm.base import LLMError, LLMProvider, LLMRateLimitedError, LLMResponse, ToolCall, trace_llm
+from soc.config import cfg
 
 # Statuses worth retrying. 429 (rate limit) gets its own, much smaller budget:
 # a rate-limited key needs *time*, not more requests, and retrying it hard just

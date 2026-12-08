@@ -88,9 +88,9 @@ class TestKnowledgeBaseEmbeddingSelection(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_mock_mode_auto_selects_hashing(self):
-        from config import cfg
         from rag.embeddings import HashingEmbeddingFunction
         from rag.knowledge_base import _embedding_function
+        from soc.config import cfg
 
         orig_mock, orig_mode = cfg.MOCK_MODE, cfg.KB_EMBEDDING_MODE
         cfg.MOCK_MODE, cfg.KB_EMBEDDING_MODE = True, "auto"
@@ -100,9 +100,9 @@ class TestKnowledgeBaseEmbeddingSelection(unittest.TestCase):
             cfg.MOCK_MODE, cfg.KB_EMBEDDING_MODE = orig_mock, orig_mode
 
     def test_explicit_hashing_mode_selected_even_outside_mock_mode(self):
-        from config import cfg
         from rag.embeddings import HashingEmbeddingFunction
         from rag.knowledge_base import _embedding_function
+        from soc.config import cfg
 
         orig_mock, orig_mode = cfg.MOCK_MODE, cfg.KB_EMBEDDING_MODE
         cfg.MOCK_MODE, cfg.KB_EMBEDDING_MODE = False, "hashing"
@@ -112,8 +112,8 @@ class TestKnowledgeBaseEmbeddingSelection(unittest.TestCase):
             cfg.MOCK_MODE, cfg.KB_EMBEDDING_MODE = orig_mock, orig_mode
 
     def test_default_mode_outside_mock_mode_defers_to_chroma(self):
-        from config import cfg
         from rag.knowledge_base import _embedding_function
+        from soc.config import cfg
 
         orig_mock, orig_mode = cfg.MOCK_MODE, cfg.KB_EMBEDDING_MODE
         cfg.MOCK_MODE, cfg.KB_EMBEDDING_MODE = False, "auto"
@@ -123,7 +123,7 @@ class TestKnowledgeBaseEmbeddingSelection(unittest.TestCase):
             cfg.MOCK_MODE, cfg.KB_EMBEDDING_MODE = orig_mock, orig_mode
 
     def test_knowledge_base_works_fully_offline_under_mock_mode(self):
-        from config import cfg
+        from soc.config import cfg
 
         orig_path = cfg.CHROMA_DB_PATH
         cfg.CHROMA_DB_PATH = self.tmp
@@ -141,7 +141,7 @@ class TestKnowledgeBaseEmbeddingSelection(unittest.TestCase):
             cfg.CHROMA_DB_PATH = orig_path
 
     def test_reopening_a_hashing_embedded_collection_in_a_new_instance_works(self):
-        # Simulates a fresh process (e.g. main.py run twice) reopening data
+        # Simulates a fresh process (e.g. soc/triage/batch.py run twice) reopening data
         # created earlier - not just querying the same live Python object.
         from rag.embeddings import HashingEmbeddingFunction
         from rag.knowledge_base import KnowledgeBase

@@ -25,10 +25,10 @@ You will be credited in the advisory / changelog unless you prefer anonymity.
 
 Anything that touches:
 
-- `dashboard.py` auth (tokens, roles, per-user identities) and approval routes
-- `approvals.py` / `approval_executor.py` (proposal lifecycle, single-use
+- `soc/web/dashboard.py` auth (tokens, roles, per-user identities) and approval routes
+- `soc/core/approvals.py` / `soc/core/approval_executor.py` (proposal lifecycle, single-use
   claims, quorum)
-- `permissions.py` / `tools/registry.py` / `guard.py` (the READ/PROPOSE/
+- `soc/core/permissions.py` / `tools/registry.py` / `soc/core/guard.py` (the READ/PROPOSE/
   EXECUTE model, prompt-injection defense)
 - `cli/` (MCP server permissioning, sub-agent delegation, secret handling)
 - any code that parses operator/LLM-supplied content (XML, queries, rules)

@@ -191,7 +191,7 @@ class AgentRunner:
     def _siem(self) -> tuple[Any, str | None]:
         if not self.siem_provider_id:
             return None, None
-        import siem_providers as store
+        from soc.ops import siem_providers as store
 
         p = store.get_provider(self.siem_provider_id)
         if not p:

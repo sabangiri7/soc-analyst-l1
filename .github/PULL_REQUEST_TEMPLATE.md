@@ -34,4 +34,4 @@ into docs/AUDIT-2026-09-27.md regardless of severity. -->
 - [ ] No secrets / credentials committed (checked `git diff` output)
 - [ ] Commit messages follow Conventional Commits
 - [ ] CHANGELOG entry added (Unreleased section)
-- [ ] `.env.example` still in sync with `config.py`
+- [ ] `.env.example` still in sync with `soc/config.py`

@@ -24,7 +24,7 @@ repos:
     rev: 1.7.9
     hooks:
       - id: bandit
-        args: [-q, -lll, -r, agent, cli, connectors, llm, rag, tools, dashboard.py, approvals.py, permissions.py, approval_executor.py, audit.py, config.py]
+        args: [-q, -lll, -r, agent, cli, connectors, llm, rag, tools, soc, soc.py]
 
   - repo: local
     hooks:
@@ -32,5 +32,5 @@ repos:
         name: .env.example drift check
         entry: python scripts/check_env_example_sync.py
         language: system
-        files: ^(config\.py|\.env\.example)$
+        files: ^(soc/config\.py|\.env\.example)$
         pass_filenames: false

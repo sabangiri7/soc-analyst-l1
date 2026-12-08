@@ -78,9 +78,13 @@ class TestRepoHygiene(unittest.TestCase):
         from pathlib import Path
 
         root = Path(__file__).resolve().parent.parent
-        tracked = subprocess.run(["git", "ls-files", ".mcp.json"], cwd=root, capture_output=True, text=True)
+        tracked = subprocess.run(
+            ["git", "ls-files", ".mcp.json"], cwd=root, capture_output=True, text=True
+        )
         if tracked.returncode != 0:
             self.skipTest("not a git checkout")
-        self.assertEqual(tracked.stdout.strip(), "", ".mcp.json must not be committed - use .mcp.json.example")
+        self.assertEqual(
+            tracked.stdout.strip(), "", ".mcp.json must not be committed - use .mcp.json.example"
+        )
         self.assertTrue((root / ".mcp.json.example").exists())
         self.assertIn(".mcp.json", (root / ".gitignore").read_text().splitlines())

@@ -23,19 +23,40 @@ _REQUIRED_DECODER_ATTRS = ("name",)
 # frequency_check - none of these belong in that set, so seeing one as an
 # attribute is always a mistake and always fatal at upload time.
 _CHILD_ONLY_TAGS = (
-    "if_matched_sid", "if_matched_group", "if_matched_level",
-    "same_source_ip", "same_source_port", "same_dest_ip", "same_field",
-    "same_id", "same_user", "same_location", "same_agent",
-    "not_sid", "not_group", "not_level", "not_regex",
+    "if_matched_sid",
+    "if_matched_group",
+    "if_matched_level",
+    "same_source_ip",
+    "same_source_port",
+    "same_dest_ip",
+    "same_field",
+    "same_id",
+    "same_user",
+    "same_location",
+    "same_agent",
+    "not_sid",
+    "not_group",
+    "not_level",
+    "not_regex",
 )
 
 
 # The only attributes <rule> accepts. frequency_check/divide are kept because
 # this module already treats them as rule attributes (see _ATTR_ONLY_TAGS).
-_RULE_ATTRS = frozenset({
-    "id", "level", "maxsize", "frequency", "timeframe", "ignore", "overwrite",
-    "noalert", "frequency_check", "divide",
-})
+_RULE_ATTRS = frozenset(
+    {
+        "id",
+        "level",
+        "maxsize",
+        "frequency",
+        "timeframe",
+        "ignore",
+        "overwrite",
+        "noalert",
+        "frequency_check",
+        "divide",
+    }
+)
 # Correlation flags that are EMPTY elements in Wazuh: <same_source_ip />, not
 # <same_source_ip>yes</same_source_ip> (and never "<same_source_ip> /yes</...>").
 _FLAG_PREFIXES = ("same_", "different_")
@@ -46,6 +67,7 @@ def _child_form(tag: str, value: str) -> str:
     if tag.startswith(_FLAG_PREFIXES) and value.strip().lower() in ("", "yes", "true", "1"):
         return f"<{tag} />"
     return f"<{tag}>{value}</{tag}>"
+
 
 from tools.wazuh.xmlio import UnsafeXmlError, safe_fromstring
 

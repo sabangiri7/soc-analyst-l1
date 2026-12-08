@@ -1,7 +1,7 @@
 """
 Offline tests for analyst-identity tracking: MemoryStore.capture_feedback's
 "analyst" field, approve_and_store_lesson's "approved_by" metadata, and
-feedback_cli.py's --analyst / ANALYST_NAME / prompt resolution order.
+soc/triage/feedback.py's --analyst / ANALYST_NAME / prompt resolution order.
 
 Uses the offline hashing embedding (MOCK_MODE) so no network/model download
 is needed - same approach as tests/test_triage_agent.py's end-to-end tests.
@@ -28,7 +28,7 @@ os.chdir(BASE)
 
 class TestCaptureFeedbackAnalystField(unittest.TestCase):
     def setUp(self):
-        from config import cfg
+        from soc.config import cfg
 
         self._orig_chroma = cfg.CHROMA_DB_PATH
         self._orig_feedback = cfg.FEEDBACK_LOG_PATH
@@ -39,7 +39,7 @@ class TestCaptureFeedbackAnalystField(unittest.TestCase):
         cfg.FEEDBACK_LOG_PATH = self.tmp_feedback.name
 
     def tearDown(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.CHROMA_DB_PATH = self._orig_chroma
         cfg.FEEDBACK_LOG_PATH = self._orig_feedback
@@ -97,14 +97,14 @@ class TestCaptureFeedbackAnalystField(unittest.TestCase):
 
 class TestApproveLessonApprovedBy(unittest.TestCase):
     def setUp(self):
-        from config import cfg
+        from soc.config import cfg
 
         self._orig_chroma = cfg.CHROMA_DB_PATH
         self.tmp_chroma = tempfile.mkdtemp(prefix="mem-test-")
         cfg.CHROMA_DB_PATH = self.tmp_chroma
 
     def tearDown(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.CHROMA_DB_PATH = self._orig_chroma
         shutil.rmtree(self.tmp_chroma, ignore_errors=True)
@@ -136,19 +136,19 @@ class TestApproveLessonApprovedBy(unittest.TestCase):
 
 class TestResolveAnalyst(unittest.TestCase):
     def test_cli_value_wins(self):
-        import feedback_cli
+        from soc.triage import feedback as feedback_cli
 
         with mock.patch.dict(os.environ, {"ANALYST_NAME": "env-name"}):
             self.assertEqual(feedback_cli._resolve_analyst("cli-name"), "cli-name")
 
     def test_falls_back_to_env_var(self):
-        import feedback_cli
+        from soc.triage import feedback as feedback_cli
 
         with mock.patch.dict(os.environ, {"ANALYST_NAME": "env-name"}):
             self.assertEqual(feedback_cli._resolve_analyst(None), "env-name")
 
     def test_falls_back_to_empty_when_not_a_tty_and_nothing_set(self):
-        import feedback_cli
+        from soc.triage import feedback as feedback_cli
 
         env = {k: v for k, v in os.environ.items() if k != "ANALYST_NAME"}
         with (
@@ -158,7 +158,7 @@ class TestResolveAnalyst(unittest.TestCase):
             self.assertEqual(feedback_cli._resolve_analyst(None), "")
 
     def test_prompts_when_tty_and_nothing_else_set(self):
-        import feedback_cli
+        from soc.triage import feedback as feedback_cli
 
         env = {k: v for k, v in os.environ.items() if k != "ANALYST_NAME"}
         with (

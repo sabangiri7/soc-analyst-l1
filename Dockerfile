@@ -1,10 +1,11 @@
 # SOC L1 triage agent + AI SOC engineer + Wazuh MCP server, one image.
 #
 #   docker build -t soc-analyst-l1 .
-#   docker run --env-file .env -p 127.0.0.1:5001:5001 soc-analyst-l1            # dashboard
-#   docker run --env-file .env -e SOC_MCP_TOKEN=... -p 127.0.0.1:8765:8765 \
-#       soc-analyst-l1 python mcp_server.py --transport http --host 0.0.0.0    # MCP over HTTP
-#   docker run -i --rm --env-file .env soc-analyst-l1 python mcp_server.py     # MCP over stdio
+#   docker run --env-file .env -e DASHBOARD_HOST=0.0.0.0 -e SOC_MCP_HOST=0.0.0.0 \
+#       -p 127.0.0.1:5001:5001 -p 127.0.0.1:8765:8765 soc-analyst-l1          # everything (soc.py)
+#   docker run -i --rm --env-file .env soc-analyst-l1 python scripts/mcp_server.py   # MCP over stdio
+#
+# Binding 0.0.0.0 inside the container requires DASHBOARD_TOKEN and SOC_MCP_TOKEN.
 #
 # Next to the bundled Wazuh stack: wazuh/docker-compose.soc.yml.
 FROM python:3.12-slim
@@ -31,4 +32,4 @@ USER soc
 VOLUME ["/app/data"]
 EXPOSE 5001 8765
 
-CMD ["python", "dashboard.py", "--host", "0.0.0.0", "--port", "5001"]
+CMD ["python", "soc.py"]

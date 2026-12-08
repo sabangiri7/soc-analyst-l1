@@ -142,7 +142,7 @@ class TestProviderStore(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_add_load_remove_roundtrip(self):
-        import siem_providers as store
+        from soc.ops import siem_providers as store
 
         added = store.add_provider(
             {
@@ -163,7 +163,7 @@ class TestProviderStore(unittest.TestCase):
         self.assertFalse(any(p["id"] == added["id"] for p in providers))
 
     def test_env_providers_cannot_be_removed(self):
-        import siem_providers as store
+        from soc.ops import siem_providers as store
 
         env = store.env_seeded_providers()
         self.assertTrue(any(p["id"] == "env-mock" for p in env))
@@ -172,7 +172,7 @@ class TestProviderStore(unittest.TestCase):
         self.assertTrue(any(p["id"] == "env-mock" for p in providers))
 
     def test_validation_errors(self):
-        import siem_providers as store
+        from soc.ops import siem_providers as store
 
         with self.assertRaises(store.ProviderError):
             store.add_provider({"name": "", "platform": "splunk"}, path=self.path)
@@ -180,7 +180,7 @@ class TestProviderStore(unittest.TestCase):
             store.add_provider({"name": "x", "platform": "not-a-siem"}, path=self.path)
 
     def test_redact_provider_masks_secret_fields_only(self):
-        import siem_providers as store
+        from soc.ops import siem_providers as store
 
         added = store.add_provider(
             {
@@ -200,7 +200,7 @@ class TestProviderStore(unittest.TestCase):
         self.assertEqual(added["config"]["token"], "sekret")
 
     def test_redact_provider_mock_platform_has_no_secrets(self):
-        import siem_providers as store
+        from soc.ops import siem_providers as store
 
         mock_provider = {"id": "env-mock", "name": "Mock SIEM", "platform": "mock", "config": {}}
         self.assertEqual(store.redact_provider(mock_provider), mock_provider)
@@ -211,60 +211,60 @@ class TestDashboardAuth(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         cls.client = app.test_client()
 
     def setUp(self):
-        from config import cfg
+        from soc.config import cfg
 
         self._orig_token = cfg.DASHBOARD_TOKEN
         self._orig_users = getattr(cfg, "DASHBOARD_USERS", "")
 
     def tearDown(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.DASHBOARD_TOKEN = self._orig_token
         cfg.DASHBOARD_USERS = self._orig_users
 
     def test_no_token_configured_means_open(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.DASHBOARD_TOKEN = ""
         r = self.client.get("/api/providers")
         self.assertEqual(r.status_code, 200)
 
     def test_api_call_without_token_is_401(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.DASHBOARD_TOKEN = "s3cr3t"
         r = self.client.get("/api/providers")
         self.assertEqual(r.status_code, 401)
 
     def test_page_shell_always_loads(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.DASHBOARD_TOKEN = "s3cr3t"
         r = self.client.get("/")
         self.assertEqual(r.status_code, 200)
 
     def test_bearer_header_authorizes(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.DASHBOARD_TOKEN = "s3cr3t"
         r = self.client.get("/api/providers", headers={"Authorization": "Bearer s3cr3t"})
         self.assertEqual(r.status_code, 200)
 
     def test_wrong_bearer_token_is_401(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.DASHBOARD_TOKEN = "s3cr3t"
         r = self.client.get("/api/providers", headers={"Authorization": "Bearer wrong"})
         self.assertEqual(r.status_code, 401)
 
     def test_query_param_authorizes(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.DASHBOARD_TOKEN = "s3cr3t"
         r = self.client.get("/api/providers?token=s3cr3t")
@@ -276,8 +276,8 @@ class TestDashboardAuth(unittest.TestCase):
         import hmac
         from unittest import mock
 
-        from config import cfg
-        from dashboard import _token_ok, _token_user, app
+        from soc.config import cfg
+        from soc.web.dashboard import _token_ok, _token_user, app
 
         cfg.DASHBOARD_TOKEN = "shared-secret"
         cfg.DASHBOARD_USERS = "alice:alice-tok:approver"
@@ -285,7 +285,9 @@ class TestDashboardAuth(unittest.TestCase):
         with app.test_request_context(
             "/api/providers", headers={"Authorization": "Bearer shared-secret"}
         ):
-            with mock.patch("dashboard.hmac.compare_digest", wraps=hmac.compare_digest) as cd:
+            with mock.patch(
+                "soc.web.dashboard.hmac.compare_digest", wraps=hmac.compare_digest
+            ) as cd:
                 self.assertTrue(_token_ok())
                 # a shared token is not a verified per-user identity
                 self.assertIsNone(_token_user())
@@ -294,12 +296,14 @@ class TestDashboardAuth(unittest.TestCase):
         with app.test_request_context(
             "/api/providers", headers={"Authorization": "Bearer alice-tok"}
         ):
-            with mock.patch("dashboard.hmac.compare_digest", wraps=hmac.compare_digest) as cd2:
+            with mock.patch(
+                "soc.web.dashboard.hmac.compare_digest", wraps=hmac.compare_digest
+            ) as cd2:
                 self.assertEqual(_token_user(), ("alice", "approver"))
             self.assertTrue(cd2.called)
 
     def test_wrong_per_user_token_is_401(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.DASHBOARD_TOKEN = ""
         cfg.DASHBOARD_USERS = "alice:alice-tok:approver"
@@ -307,7 +311,7 @@ class TestDashboardAuth(unittest.TestCase):
         self.assertEqual(r.status_code, 401)
 
     def test_valid_per_user_token_authorizes(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.DASHBOARD_TOKEN = ""
         cfg.DASHBOARD_USERS = "alice:alice-tok:approver,bob:bob-tok:viewer"
@@ -320,7 +324,7 @@ class TestDashboardAPI(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         cls.client = app.test_client()

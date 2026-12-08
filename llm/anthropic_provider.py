@@ -6,8 +6,8 @@ from typing import Any
 
 import anthropic
 
-from config import cfg
 from llm.base import LLMProvider, LLMResponse, ToolCall
+from soc.config import cfg
 
 
 class AnthropicProvider(LLMProvider):

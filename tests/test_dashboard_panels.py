@@ -23,7 +23,7 @@ os.chdir(BASE)
 
 
 class TestLookupTablesOffline(unittest.TestCase):
-    """Unit tests for lookup_tables.py against a temp file — no Flask needed."""
+    """Unit tests for soc/triage/lookup_tables.py against a temp file — no Flask needed."""
 
     def setUp(self):
         self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False)
@@ -35,12 +35,12 @@ class TestLookupTablesOffline(unittest.TestCase):
         self.path.unlink(missing_ok=True)
 
     def test_list_empty(self):
-        import lookup_tables as lk
+        from soc.triage import lookup_tables as lk
 
         self.assertEqual(lk.list_lookup_tables(path=self.path), [])
 
     def test_create_and_read(self):
-        import lookup_tables as lk
+        from soc.triage import lookup_tables as lk
 
         t = lk.create_lookup_table("bad_ips", "Known bad IPs", path=self.path)
         self.assertEqual(t["description"], "Known bad IPs")
@@ -49,7 +49,7 @@ class TestLookupTablesOffline(unittest.TestCase):
         )
 
     def test_upsert_and_delete_entry(self):
-        import lookup_tables as lk
+        from soc.triage import lookup_tables as lk
 
         lk.create_lookup_table("watchlist", path=self.path)
         lk.upsert_lookup_entry("watchlist", "1.2.3.4", {"reason": "scanner"}, path=self.path)
@@ -60,20 +60,20 @@ class TestLookupTablesOffline(unittest.TestCase):
         self.assertIsNone(lk.lookup_entry("watchlist", "1.2.3.4", path=self.path))
 
     def test_delete_missing_key_fails(self):
-        import lookup_tables as lk
+        from soc.triage import lookup_tables as lk
 
         lk.create_lookup_table("x", path=self.path)
         self.assertFalse(lk.delete_lookup_entry("x", "nope", path=self.path))
 
     def test_delete_table(self):
-        import lookup_tables as lk
+        from soc.triage import lookup_tables as lk
 
         lk.create_lookup_table("delme", path=self.path)
         self.assertTrue(lk.delete_lookup_table("delme", path=self.path))
         self.assertIsNone(lk.read_lookup_table("delme", path=self.path))
 
     def test_search_lookup(self):
-        import lookup_tables as lk
+        from soc.triage import lookup_tables as lk
 
         lk.create_lookup_table("intel", path=self.path)
         lk.upsert_lookup_entry("intel", "hash1", {"label": "malware"}, path=self.path)
@@ -102,7 +102,7 @@ class TestChatAgentToolCalls(unittest.TestCase):
         orig = os.getenv("LOOKUP_TABLES_PATH", "")
         os.environ["LOOKUP_TABLES_PATH"] = tmp.name
         try:
-            import lookup_tables
+            from soc.triage import lookup_tables
 
             importlib.reload(lookup_tables)
             a = ChatAgent()
@@ -131,7 +131,7 @@ class TestChatAgentToolCalls(unittest.TestCase):
         orig = os.getenv("LOOKUP_TABLES_PATH", "")
         os.environ["LOOKUP_TABLES_PATH"] = tmp.name
         try:
-            import lookup_tables
+            from soc.triage import lookup_tables
 
             importlib.reload(lookup_tables)
             a = ChatAgent()
@@ -165,8 +165,8 @@ class TestDashboardRoutesOffline(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from config import cfg
-        from dashboard import app
+        from soc.config import cfg
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         cls.client = app.test_client()
@@ -183,9 +183,7 @@ class TestDashboardRoutesOffline(unittest.TestCase):
         # there is no way to recover it). Both readers resolve their path from
         # cfg at call time, so repointing cfg is enough - and the originals are
         # put back in tearDownClass.
-        cls._orig_log_paths = {
-            k: getattr(cfg, k) for k in ("TRIAGE_LOG_PATH", "CHAT_LOG_PATH")
-        }
+        cls._orig_log_paths = {k: getattr(cfg, k) for k in ("TRIAGE_LOG_PATH", "CHAT_LOG_PATH")}
         tmpdir = tempfile.mkdtemp(prefix="dashboard-panels-")
         cls._tmp_logs = tmpdir
         for key, filename in (
@@ -198,7 +196,7 @@ class TestDashboardRoutesOffline(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        from config import cfg
+        from soc.config import cfg
 
         Path(cls.tmp_lookup.name).unlink(missing_ok=True)
         if cls.orig_lookup_path:
@@ -309,7 +307,7 @@ class TestDashboardRoutesOffline(unittest.TestCase):
         self.assertTrue(r2.get_json()["ok"])
 
         # Clean up any heartbeat/stop artifacts left by the test
-        from config import cfg
+        from soc.config import cfg
 
         for p in [cfg.AGENT_HEARTBEAT_PATH, cfg.AGENT_STOP_FILE]:
             Path(p).unlink(missing_ok=True)

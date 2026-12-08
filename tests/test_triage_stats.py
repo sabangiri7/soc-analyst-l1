@@ -58,7 +58,7 @@ def _write(entries):
 
 class TestTriageStatsSingleSource(unittest.TestCase):
     def _stats(self, entries):
-        import metrics
+        from soc.triage import metrics
 
         return metrics.get_triage_stats(log_path=_write(entries), feedback_path="/nonexistent")
 
@@ -168,7 +168,7 @@ class TestTriageStatsSingleSource(unittest.TestCase):
             + "\n",
             encoding="utf-8",
         )
-        import metrics
+        from soc.triage import metrics
 
         s = metrics.get_triage_stats(log_path=str(p), feedback_path="/nonexistent")
         self.assertGreaterEqual(s["total_alerts"], 2)
@@ -182,8 +182,8 @@ class TestVerdictEnumIsEnforced(unittest.TestCase):
         import tempfile as tf
 
         from agent.triage_agent import TriageAgent
-        from config import cfg
         from llm.base import LLMResponse, ToolCall
+        from soc.config import cfg
 
         d = tf.mkdtemp(prefix="verdict-enum-")
         orig = cfg.CHROMA_DB_PATH
@@ -245,15 +245,15 @@ class TestVerdictEnumIsEnforced(unittest.TestCase):
 
 
 class TestTriageFailuresAreLogged(unittest.TestCase):
-    """dashboard.py used to `continue` past a raised triage without writing
+    """soc/web/dashboard.py used to `continue` past a raised triage without writing
     anything, so a run where every alert failed looked like a clean run."""
 
     def test_the_writer_appends_one_line_per_entry(self):
-        import dashboard
+        from soc.web import dashboard
 
         d = tempfile.mkdtemp(prefix="triage-write-")
         p = Path(d) / "triage_log.jsonl"
-        import config
+        from soc import config
 
         old = config.cfg.TRIAGE_LOG_PATH
         config.cfg.TRIAGE_LOG_PATH = str(p)
@@ -267,9 +267,9 @@ class TestTriageFailuresAreLogged(unittest.TestCase):
             config.cfg.TRIAGE_LOG_PATH = old
 
     def test_a_failure_entry_is_reported_as_failed_by_the_stats(self):
-        import config
-        import dashboard
-        import metrics
+        from soc import config
+        from soc.triage import metrics
+        from soc.web import dashboard
 
         d = tempfile.mkdtemp(prefix="triage-fail-")
         p = Path(d) / "triage_log.jsonl"
@@ -296,9 +296,9 @@ class TestEmptyStateCopyIsSpecific(unittest.TestCase):
     """A blank chart canvas reads as 'loaded, and the answer is nothing'."""
 
     def setUp(self):
-        self.html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(
-            encoding="utf-8"
-        )
+        self.html = (
+            Path(__file__).resolve().parents[1] / "soc" / "web" / "templates" / "index.html"
+        ).read_text(encoding="utf-8")
         self.js = max(
             re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", self.html, re.S), key=len
         )
@@ -317,7 +317,7 @@ class TestEmptyStateCopyIsSpecific(unittest.TestCase):
             self.assertTrue(title in self.js, title)
 
     def test_the_empty_state_names_the_command_that_fills_it(self):
-        self.assertTrue("main.py demo" in self.js)
+        self.assertTrue("scripts/triage_once.py demo" in self.js)
         self.assertTrue("Overnight Watcher" in self.js)
 
     def test_the_empty_state_offers_a_way_to_get_there(self):

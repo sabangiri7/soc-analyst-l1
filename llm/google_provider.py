@@ -7,8 +7,8 @@ from typing import Any
 
 import requests
 
-from config import cfg
 from llm.base import LLMProvider, LLMResponse, ToolCall
+from soc.config import cfg
 
 # Separator used to make Gemini function-call ids round-trippable without
 # provider state: "get_host_info::call_0" -> name is "get_host_info".

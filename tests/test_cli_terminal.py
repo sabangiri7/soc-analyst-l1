@@ -1,4 +1,4 @@
-"""Terminal UX for scripts_engineer_cli.py: completion engine, @skill mentions,
+"""Terminal UX for cli/engineer.py: completion engine, @skill mentions,
 status bar, reader selection, and a real prompt_toolkit session driven by
 scripted keystrokes (skipped when prompt_toolkit isn't installed).
 
@@ -19,7 +19,7 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import scripts_engineer_cli as cli_mod  # noqa: E402
+from cli import engineer as cli_mod  # noqa: E402
 from cli.completion import complete, mentioned_skills, parse_help  # noqa: E402
 from cli.terminal import (  # noqa: E402
     PlainReader,
@@ -83,8 +83,8 @@ class TestCompletion(unittest.TestCase):
 
     def test_proposal_ids_by_status(self):
         with tempfile.TemporaryDirectory() as d:
-            import approvals
-            from config import cfg
+            from soc.config import cfg
+            from soc.core import approvals
 
             with mock.patch.object(cfg, "APPROVALS_PATH", os.path.join(d, "a.json")):
                 p = approvals.create_proposal(
@@ -126,7 +126,7 @@ class TestMentions(unittest.TestCase):
         buf = io.StringIO()
         with (
             mock.patch.object(cli.runner, "run", side_effect=fake_run),
-            mock.patch("audit.audit_log"),
+            mock.patch("soc.core.audit.audit_log"),
             redirect_stdout(buf),
         ):
             cli.run_turn("map this with @mitre-mapping")

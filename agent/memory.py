@@ -14,7 +14,7 @@ Why split them: writing memory live, in the same loop that's making
 decisions, lets a single noisy or wrong analyst correction immediately
 corrupt future triage. Batching + review gives you a checkpoint to catch
 that before it goes live. A human should spot-check distilled lessons
-before this runs unattended (see review_pending_lessons in main.py).
+before this runs unattended (see review_pending_lessons in soc/triage/batch.py).
 """
 
 from __future__ import annotations
@@ -24,9 +24,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from config import cfg
 from llm import get_provider
 from rag.knowledge_base import KnowledgeBase
+from soc.config import cfg
 
 DISTILL_SYSTEM_PROMPT = """You review a batch of SOC analyst corrections to an \
 AI triage agent. Each record has the agent's original verdict and the \

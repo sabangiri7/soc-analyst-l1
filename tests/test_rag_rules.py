@@ -101,13 +101,13 @@ class KbTestCase(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="rag-rules-test-")
-        from config import cfg
+        from soc.config import cfg
 
         self._orig = cfg.CHROMA_DB_PATH
         cfg.CHROMA_DB_PATH = self.tmp
 
     def tearDown(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.CHROMA_DB_PATH = self._orig
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -396,8 +396,8 @@ class TestIngestWazuhRulesRegistry(unittest.TestCase):
         ctx.approval = None
         with (
             mock.patch("rag.knowledge_base.KnowledgeBase", return_value=fake_kb),
-            mock.patch("audit.audit_log"),
-            mock.patch("approvals.create_proposal"),
+            mock.patch("soc.core.audit.audit_log"),
+            mock.patch("soc.core.approvals.create_proposal"),
         ):
             out = registry.execute(ctx, "ingest_wazuh_rules", {"max_rules": 10})
         self.assertEqual(out["status"], "ok")

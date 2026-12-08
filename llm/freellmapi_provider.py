@@ -30,9 +30,9 @@ import time
 
 import requests
 
-from config import cfg
 from llm.base import LLMRateLimitedError, LLMResponse, trace_llm
 from llm.openai_compat_provider import OpenAICompatProvider
+from soc.config import cfg
 
 DEFAULT_BASE_URL = "http://localhost:3001/v1"  # FreeLLMAPI self-hosted gateway
 DEFAULT_MODEL = "auto"  # let the router pick; or auto:fast / auto:smart / profile / model id

@@ -9,6 +9,25 @@ the tag + `VERSION` + this file's latest section into a GitHub release.
 
 ## [Unreleased]
 
+### Changed
+
+- **One start command:** `python3 soc.py` starts the dashboard, the alert watcher and the Wazuh
+  MCP server from `.env` (`DASHBOARD_HOST/PORT`, `START_WATCHER`, `START_MCP`,
+  `SOC_MCP_HOST/PORT`). Ctrl+C stops all three. The only option, `--siem <platform>`, must name
+  a SIEM whose credentials are in `.env`; otherwise the command exits and lists the configured
+  platforms. `.env.example` placeholder values no longer count as configured.
+- **Layout:** the 25 root modules moved into a `soc/` package (`core/`, `triage/`, `ops/`,
+  `web/`, `mcp_server/`). `run.py` is now `soc/ops/watcher.py`, `main.py` is
+  `soc/triage/batch.py`, `scripts_engineer_cli.py` is `cli/engineer.py`, `prompt_enhancer.py`
+  is `agent/prompt_enhancer.py`, and the dashboard templates/static are under `soc/web/`.
+  One-off tools are in `scripts/` (`engineer.py`, `mcp_server.py`, `triage_once.py`,
+  `feedback.py`, `digest.py`, `rotate_logs.py`, `ingest_*.py`). Stray `*.patch` files removed.
+- `.env.example` now starts with mock LLM + mock SIEM, so `cp .env.example .env && python3
+  soc.py` runs without credentials.
+- Docker: the image runs `python soc.py`; `wazuh/docker-compose.soc.yml` is one `soc-agent`
+  service.
+- Whole codebase formatted with `ruff format`; CI now checks formatting.
+
 ### Added
 
 - **Wazuh MCP server** (`mcp_server.py`, `soc_mcp/`): exposes the 44 engineer tools and the

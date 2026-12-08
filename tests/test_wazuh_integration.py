@@ -17,8 +17,8 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import dashboard as dash  # noqa: E402
-from config import cfg  # noqa: E402
+from soc.config import cfg  # noqa: E402
+from soc.web import dashboard as dash  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "wazuh" / "integrations" / "custom-soc-l1.py"

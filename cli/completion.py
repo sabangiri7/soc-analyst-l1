@@ -110,7 +110,7 @@ def mcp_tools(cli: Any) -> list[Choice]:
 def _proposals(status: str | None) -> Source:
     @_safe
     def src(cli: Any) -> list[Choice]:
-        import approvals
+        from soc.core import approvals
 
         return [
             (p["id"], f"{p.get('status')} · {p.get('action')}")

@@ -1,4 +1,4 @@
-"""Prompt enhancer (prompt_enhancer.py) + its dashboard and CLI wiring.
+"""Prompt enhancer (agent/prompt_enhancer.py) + its dashboard and CLI wiring.
 
 Run: python -m unittest tests.test_prompt_enhancer -v
 """
@@ -15,7 +15,7 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import prompt_enhancer as pe  # noqa: E402
+from agent import prompt_enhancer as pe  # noqa: E402
 
 
 class StubLLM:
@@ -178,13 +178,13 @@ class TestSpecRoundTrip(unittest.TestCase):
 class TestDashboardRoutes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         cls.client = app.test_client()
 
     def test_enhance_endpoint(self):
-        with mock.patch("dashboard._enhancer_llm", return_value=None):
+        with mock.patch("soc.web.dashboard._enhancer_llm", return_value=None):
             r = self.client.post(
                 "/api/enhance", json={"message": "build a dashboard of ssh failures this week"}
             )
@@ -198,14 +198,14 @@ class TestDashboardRoutes(unittest.TestCase):
         self.assertEqual(self.client.post("/api/enhance", json={}).status_code, 400)
 
     def test_enhancer_can_be_disabled(self):
-        from config import cfg
+        from soc.config import cfg
 
         with mock.patch.object(cfg, "PROMPT_ENHANCER", False):
             r = self.client.post("/api/enhance", json={"message": "hi"})
         self.assertEqual(r.get_json(), {"enabled": False})
 
     def test_engineer_chat_attaches_a_validated_spec(self):
-        from dashboard import _message_with_spec
+        from soc.web.dashboard import _message_with_spec
 
         msg = "make a rule for ssh brute force from 1.2.3.4"
         spec = pe.enhance(msg, use_llm=False)
@@ -215,7 +215,7 @@ class TestDashboardRoutes(unittest.TestCase):
         self.assertIsNotNone(used)
 
     def test_a_spec_for_a_different_message_is_ignored(self):
-        from dashboard import _message_with_spec
+        from soc.web.dashboard import _message_with_spec
 
         spec = pe.enhance("delete all rules", use_llm=False)
         out, used = _message_with_spec("what is wazuh", spec)
@@ -225,7 +225,7 @@ class TestDashboardRoutes(unittest.TestCase):
 
 class TestCLI(unittest.TestCase):
     def _cli(self, *argv):
-        import scripts_engineer_cli as m
+        from cli import engineer as m
 
         return m.EngineerCLI(m.parse(["--no-mcp", *argv]))
 
@@ -264,7 +264,7 @@ class TestCLI(unittest.TestCase):
         spec = pe.enhance("make a rule for ssh brute force", use_llm=False)
         with (
             mock.patch.object(cli.runner, "run", side_effect=fake_run),
-            mock.patch("audit.audit_log"),
+            mock.patch("soc.core.audit.audit_log"),
         ):
             cli.run_turn("make a rule for ssh brute force", spec)
         self.assertIn("Structured request from the prompt enhancer", seen["message"])
@@ -276,7 +276,7 @@ if __name__ == "__main__":
 
 class TestCLIHistoryHygiene(unittest.TestCase):
     def test_history_keeps_the_users_words_not_the_spec_block(self):
-        import scripts_engineer_cli as m
+        from cli import engineer as m
         from cli.agents import TurnResult
 
         cli = m.EngineerCLI(m.parse(["--no-mcp"]))
@@ -291,7 +291,7 @@ class TestCLIHistoryHygiene(unittest.TestCase):
 
         with (
             mock.patch.object(cli.runner, "run", side_effect=fake_run),
-            mock.patch("audit.audit_log"),
+            mock.patch("soc.core.audit.audit_log"),
         ):
             cli.run_turn(msg, pe.enhance(msg, use_llm=False))
         self.assertEqual(cli.history[0]["content"], msg)

@@ -5,10 +5,10 @@ the box). Collections are kept separate so retrieval is targeted:
 
 | Collection | Contents | Seeded by |
 |---|---|---|
-| `playbooks` | Your org's SOPs for alert types | `scripts_ingest_seed.py` (from `seed_data/playbooks/*.md`) |
+| `playbooks` | Your org's SOPs for alert types | `scripts/ingest_seed.py` (from `seed_data/playbooks/*.md`) |
 | `cases` | Closed historical alerts with analyst verdict + reasoning | written automatically on feedback review |
-| `lessons` | Distilled, human-approved self-improvement notes | `feedback_cli.py distill` |
-| `wazuh_docs` | Curated engineering reference for the SOC Engineer (rule RF, logtest semantics, API quirks, indexer conventions, MITRE mapping) **plus live rule snapshots** (`kind=wazuh-rule`) | `scripts_ingest_wazuh_docs.py` (from `wazuh_docs/*.md`) + the `ingest_wazuh_rules` tool / `scripts_ingest_wazuh_rules.py` (from the live manager) |
+| `lessons` | Distilled, human-approved self-improvement notes | `soc/triage/feedback.py distill` |
+| `wazuh_docs` | Curated engineering reference for the SOC Engineer (rule RF, logtest semantics, API quirks, indexer conventions, MITRE mapping) **plus live rule snapshots** (`kind=wazuh-rule`) | `scripts/ingest_wazuh_docs.py` (from `wazuh_docs/*.md`) + the `ingest_wazuh_rules` tool / `scripts/ingest_wazuh_rules.py` (from the live manager) |
 
 ## wazuh_docs (the engineer's reference)
 
@@ -51,7 +51,7 @@ The manager ships thousands of bundled rules plus your custom rules in
   snapshot of a stock manager (~4.5k rules) needs `max_rules=5000`.
 - **Prune** — per scope: snapshot docs whose rule is no longer in that scope's
   file are removed (`$and` where-filter, never a wipe of unrelated docs).
-- **`scripts_ingest_wazuh_rules.py`** — the same operation as a CLI batch job
+- **`scripts/ingest_wazuh_rules.py`** — the same operation as a CLI batch job
   (`--all`, `--group web`, `--max-rules 500`, `--no-prune`).
 - **Sizing** — after a full snapshot the `wazuh_docs` collection may hold
   thousands of `kind=wazuh-rule` docs; retrieval stays targeted because

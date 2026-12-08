@@ -9,7 +9,7 @@ for the ticketing system and audit log, instead of parsing free text.
 Guardrails baked in here (not just in the connectors):
   - The agent can never call a containment action directly; it can only
     *recommend* one via submit_verdict.recommended_action. A separate,
-    human-gated step (see main.py) decides whether to actually execute it.
+    human-gated step (see soc/triage/batch.py) decides whether to actually execute it.
   - Every tool call and its result is kept in the transcript that gets
     logged with the case - full audit trail.
 """
@@ -20,17 +20,17 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-import guard
 from agent import prompt_profile
-from config import cfg
 from connectors.siem import SIEMConnector, get_siem_connector
 from llm import get_provider
+from rag.knowledge_base import KnowledgeBase
+from soc.config import cfg
+from soc.core import guard
 
 # The verdict vocabulary lives in metrics because that is where the log is
 # aggregated, and the contract has to be identical on both sides. metrics
 # imports only config, so this stays a cheap, cycle-free dependency.
-from metrics import VALID_VERDICTS
-from rag.knowledge_base import KnowledgeBase
+from soc.triage.metrics import VALID_VERDICTS
 
 if cfg.MOCK_MODE:
     from connectors.mock_connectors import MockCrowdStrikeConnector as CrowdStrikeConnector
@@ -179,7 +179,8 @@ You never take containment actions yourself - you only recommend them.
 #                                               by the model.
 # The brief's prose, ordering, and safety rules are otherwise unchanged.
 # --------------------------------------------------------------------------- #
-SYSTEM_PROMPT_DETAILED = """You are an L1 SOC Analyst agent working inside an \
+SYSTEM_PROMPT_DETAILED = (
+    """You are an L1 SOC Analyst agent working inside an \
 agentic triage system. You pull alerts from a SIEM (Splunk, IBM QRadar, Elastic \
 Security, Microsoft Sentinel, Wazuh, or a mock), enrich them, and return a \
 structured, evidence-backed verdict for a human analyst to act on.
@@ -251,7 +252,10 @@ known-good explanation).
 ## Output style
 Be concise, structured, and evidence-first. Lead with the verdict and recommended \
 action, then support it. Use plain language an on-call analyst can act on at 3 AM.
-""" + "\n\n" + guard.SYSTEM_GUARD_NOTICE
+"""
+    + "\n\n"
+    + guard.SYSTEM_GUARD_NOTICE
+)
 
 # The "chat mode" half of the same analyst brief lives in agent/chat_agent.py,
 # which is where the conversational tool loop (and its answer_user contract)
@@ -518,7 +522,7 @@ def needs_human_review(
     result: TriageResult, rule_matches: list[dict[str, Any]] | None = None
 ) -> bool:
     """Single source of truth for the "does a human need to look at this"
-    check - main.py, run.py, and dashboard.py's on-demand triage route all
+    check - soc/triage/batch.py, soc/ops/watcher.py, and soc/web/dashboard.py's on-demand triage route all
     call this instead of each re-implementing the conditions. The reasons live
     in human_review_reasons so a caller can show an operator WHY."""
     return bool(human_review_reasons(result, rule_matches))

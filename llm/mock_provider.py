@@ -4,7 +4,7 @@ Deterministic, fully-offline LLM provider.
 Two uses:
 
 1. Development / CI / demos with no API key at all:
-       LLM_PROVIDER=mock   or   python main.py demo --provider mock
+       LLM_PROVIDER=mock   or   python scripts/triage_once.py demo --provider mock
    The full pipeline (RAG retrieval -> enrichment -> structured verdict ->
    audit log) runs end to end with canned reasoning.
 
@@ -22,8 +22,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-import guard
 from llm.base import LLMProvider, LLMResponse, ToolCall
+from soc.core import guard
 
 ALERT_PREFIX = "New alert to triage:"
 

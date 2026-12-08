@@ -1,4 +1,4 @@
-# Terminal agent: `scripts_engineer_cli.py`
+# Terminal agent: `cli/engineer.py`
 
 The AI SOC engineer as a terminal agent - interactive REPL, one-shot prompts,
 JSON output, persisted sessions, skill packs, and proposal approval. It drives
@@ -6,22 +6,22 @@ the **same** bounded tool-use engine as the dashboard (`agent/soc_engineer.py`)
 with the same safety model, so there is exactly one agent, two faces.
 
 ```
-python scripts_engineer_cli.py                        # interactive REPL
-python scripts_engineer_cli.py -m "analyze rule 100001"
-python scripts_engineer_cli.py -m "…" --json          # machine-readable
-python scripts_engineer_cli.py --session web -m "…"   # persisted turn
-python scripts_engineer_cli.py --session web --resume # continue the REPL
-python scripts_engineer_cli.py --list-sessions
-python scripts_engineer_cli.py --with-skill wazuh-rule-authoring -m "…"
-python scripts_engineer_cli.py --auto-skills -m "detect sshd brute force"
-python scripts_engineer_cli.py --add-skill /path/to/skill-dir   # install a pack
-python scripts_engineer_cli.py --new-skill my-skill            # scaffold a template
-python scripts_engineer_cli.py --list-skills
-python scripts_engineer_cli.py --list-proposals pending
-python scripts_engineer_cli.py --proposal appr-abc123          # full diff/detail
-python scripts_engineer_cli.py --approve appr-abc123
-python scripts_engineer_cli.py --reject appr-abc123 --reason "duplicate of appr-7"
-python scripts_engineer_cli.py --execute appr-abc123 --confirm
+python scripts/engineer.py                        # interactive REPL
+python scripts/engineer.py -m "analyze rule 100001"
+python scripts/engineer.py -m "…" --json          # machine-readable
+python scripts/engineer.py --session web -m "…"   # persisted turn
+python scripts/engineer.py --session web --resume # continue the REPL
+python scripts/engineer.py --list-sessions
+python scripts/engineer.py --with-skill wazuh-rule-authoring -m "…"
+python scripts/engineer.py --auto-skills -m "detect sshd brute force"
+python scripts/engineer.py --add-skill /path/to/skill-dir   # install a pack
+python scripts/engineer.py --new-skill my-skill            # scaffold a template
+python scripts/engineer.py --list-skills
+python scripts/engineer.py --list-proposals pending
+python scripts/engineer.py --proposal appr-abc123          # full diff/detail
+python scripts/engineer.py --approve appr-abc123
+python scripts/engineer.py --reject appr-abc123 --reason "duplicate of appr-7"
+python scripts/engineer.py --execute appr-abc123 --confirm
 ```
 
 Exit codes: `0` ok, `1` usage/data error, `2` LLM outage or tool-budget

@@ -37,9 +37,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-import guard
 from cli import token_saver
 from llm.base import LLMResponse
+from soc.core import guard
 
 VIRTUAL_LOAD_SKILL = "load_skill"
 VIRTUAL_DELEGATE = "delegate_to_agent"
@@ -248,7 +248,7 @@ class AgentLLM:
         args = tc.input if isinstance(tc.input, dict) else {}
         if tool is None:
             return {"error": f"MCP tool '{tc.name}' is not connected."}
-        import audit
+        from soc.core import audit
 
         if not tool.read_only:
             approved = bool(self.cfg.mcp_approver and self.cfg.mcp_approver(tool, args))

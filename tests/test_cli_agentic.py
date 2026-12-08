@@ -1,5 +1,5 @@
 """
-CLI agentic features (cli/ package + scripts_engineer_cli.py): the LLM
+CLI agentic features (cli/ package + cli/engineer.py): the LLM
 middleware (guard wrapping, virtual tools), analyst/engineer modes with a
 shared conversation, agent-loaded skills, sub-agent delegation with
 allowlists and budgets, and terminal connection management.
@@ -24,11 +24,11 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import guard  # noqa: E402
-import scripts_engineer_cli as cli_mod  # noqa: E402
+from cli import engineer as cli_mod  # noqa: E402
 from cli.middleware import AgentLLM, MiddlewareConfig  # noqa: E402
-from config import cfg  # noqa: E402
 from llm.base import LLMResponse, ToolCall  # noqa: E402
+from soc.config import cfg  # noqa: E402
+from soc.core import guard  # noqa: E402
 
 
 def answer(text):
@@ -70,7 +70,7 @@ def patched(model):
         mock.patch("agent.chat_agent.get_provider", return_value=model),
         mock.patch("agent.soc_engineer.WazuhManagerAPI", return_value=wazuh),
         mock.patch("agent.soc_engineer.IndexerClient", return_value=mock.MagicMock()),
-        mock.patch("audit.audit_log") as am,
+        mock.patch("soc.core.audit.audit_log") as am,
     ):
         yield am
 

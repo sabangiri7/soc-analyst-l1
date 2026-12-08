@@ -11,6 +11,7 @@ Provides a bordered input box with:
   - Ctrl+C clears line; twice quits; Ctrl+D quits
   - Esc cancels the current agent run and returns to prompt
 """
+
 from __future__ import annotations
 
 import os
@@ -33,10 +34,13 @@ from cli.ui.theme import PT_STYLE
 # --------------------------------------------------------------------------- #
 _HISTORY_PATH = Path(os.path.expanduser("~/.soc-agent/history"))
 
+
 def _ensure_history_dir() -> None:
     _HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
 
+
 _ensure_history_dir()
+
 
 # --------------------------------------------------------------------------- #
 # Completers

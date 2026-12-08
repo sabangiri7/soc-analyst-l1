@@ -42,13 +42,16 @@ jobs:
           pip install ruff coverage bandit
 
       - name: Lint (ruff)
-        run: ruff check --output-format concise agent cli connectors llm rag tools soc_mcp approvals.py approval_executor.py audit.py config.py dashboard.py permissions.py rules.py siem_providers.py agent_control.py main.py run.py *.py scripts_*.py
+        run: ruff check --output-format concise agent cli connectors llm rag tools soc scripts soc.py
+
+      - name: Format (ruff)
+        run: ruff format --check agent cli connectors llm rag tools soc scripts soc.py tests
 
       - name: Python 3.11 syntax compatibility (f-string gate)
         run: python scripts/check_py311_syntax.py
 
       - name: Security scan (bandit, medium+)
-        run: bandit -q -lll -r agent cli connectors llm rag tools soc_mcp mcp_server.py dashboard.py approvals.py permissions.py approval_executor.py audit.py config.py
+        run: bandit -q -lll -r agent cli connectors llm rag tools soc soc.py
 
       - name: Tests + coverage (offline, MOCK_MODE)
         run: |

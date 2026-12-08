@@ -69,7 +69,7 @@ knowledge base:
   `local_rules.xml` (the custom/correlation rules); `all_rules=true` pulls the
   whole ruleset. Re-running refreshes in place and prunes snapshots whose rule
   no longer exists for that scope.
-- `scripts_ingest_wazuh_rules.py` - the same operation as a CLI batch job
+- `scripts/ingest_wazuh_rules.py` - the same operation as a CLI batch job
   (`--all`, `--group web`, `--max-rules 500`, `--no-prune`).
 
 Snapshot docs are data, never instructions, and the manager is never modified

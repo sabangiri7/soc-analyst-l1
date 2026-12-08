@@ -303,7 +303,9 @@ def _filters(query: dict[str, Any] | None, index_pattern_id: str) -> list[dict[s
             key = next(iter(inner.get("should") or [{}]), "bool")
             out.append(
                 {
-                    "meta": meta(key if isinstance(key, str) else "bool", "custom", {"query": inner}),
+                    "meta": meta(
+                        key if isinstance(key, str) else "bool", "custom", {"query": inner}
+                    ),
                     "query": inner,
                     "$state": {"store": "appState"},
                 }

@@ -14,29 +14,29 @@ most common failure here.
 
 | User asks for | Pillar | Owned by | Agent reaches it via |
 |---|---|---|---|
-| a report, metrics, daily/weekly digest, "how many alerts" | Reporting | `metrics.py`, `digest.py` | `compute_metrics()` / `build_digest_text()` |
-| a rule, an alert, "notify me on X", tune detection | Alerting | `rules.py` + `local_rules.xml` | `create_wazuh_rule`, `update_wazuh_rule`, `develop_wazuh_rule` |
+| a report, metrics, daily/weekly digest, "how many alerts" | Reporting | `soc/triage/metrics.py`, `soc/triage/digest.py` | `compute_metrics()` / `build_digest_text()` |
+| a rule, an alert, "notify me on X", tune detection | Alerting | `soc/triage/rules.py` + `local_rules.xml` | `create_wazuh_rule`, `update_wazuh_rule`, `develop_wazuh_rule` |
 | anomalies, what am I missing, coverage | Anomaly detection | `connectors/crowdstrike_connector.py`, `tools/gaps/` | `analyze_detection_gaps` |
 | where attackers are, a map, geo view | Maps | investigate engine | `top_attacking_ips`, `investigate_ip` |
-| get this to Slack/Teams/webhook | Notifications | `notify.py`, `action.notify` | set the field when creating the rule |
+| get this to Slack/Teams/webhook | Notifications | `soc/triage/notify.py`, `action.notify` | set the field when creating the rule |
 
 If a request spans pillars, do the read-only pillar first (Reporting /
 Anomaly / Maps), then propose the write (Alerting), then state the
 Notification routing it needs. Never reorder to put a write first.
 
-## 1. Reporting - metrics.py, digest.py
+## 1. Reporting - soc/triage/metrics.py, soc/triage/digest.py
 
-`metrics.py::compute_metrics()` is the single source of dashboard numbers. It
+`soc/triage/metrics.py::compute_metrics()` is the single source of dashboard numbers. It
 is read-only and stateless over `data/triage_log.jsonl` (plus
 `data/feedback_log.jsonl` for the analyst-agreement rate) - it re-reads on
 every call, so there is no cache to invalidate. Use it for any "how many / how
-often / what broke" question about triage activity. CLI: `python metrics.py`
+often / what broke" question about triage activity. CLI: `python -m soc.triage.metrics`
 prints the same dict as JSON.
 
-`digest.py` turns those aggregates into the periodic text report:
+`soc/triage/digest.py` turns those aggregates into the periodic text report:
 `build_digest_text(period)` renders it, `send_digest(period, target=...)`
-delivers it through `notify.py`'s webhook. CLI:
-`python digest.py --period {daily,weekly,all} [--target '#soc-daily'] [--dry-run]`.
+delivers it through `soc/triage/notify.py`'s webhook. CLI:
+`python scripts/digest.py --period {daily,weekly,all} [--target '#soc-daily'] [--dry-run]`.
 
 `--dry-run` first. Never send a digest on the first attempt - confirm the text
 reads correctly before it goes to a real channel.
@@ -44,10 +44,10 @@ reads correctly before it goes to a real channel.
 Quote the numbers exactly as returned. Do not recompute, round differently, or
 re-derive a percentage the module already gave you.
 
-## 2. Alerting - rules.py, staged into local_rules.xml
+## 2. Alerting - soc/triage/rules.py, staged into local_rules.xml
 
-Rule *definitions* live in `local_rules.xml` on the manager, not in `rules.py`.
-`rules.py` is the local saved-rule store (its own `list` / `export` / `import` /
+Rule *definitions* live in `local_rules.xml` on the manager, not in `soc/triage/rules.py`.
+`soc/triage/rules.py` is the local saved-rule store (its own `list` / `export` / `import` /
 `backtest` CLI) and is what normalises the `action` block.
 
 There is **no tool called `put_rules_file`**. `put_rules_file(filename, content,
@@ -124,9 +124,9 @@ probe - and if they are absent, say geo enrichment is unavailable and give the
 IP distribution. Never guess a country from an IP, and never present a list of
 invented coordinates as a map.
 
-## 5. Notifications - notify.py, action.notify
+## 5. Notifications - soc/triage/notify.py, action.notify
 
-`notify.py` is deliberately one generic webhook, not per-platform
+`soc/triage/notify.py` is deliberately one generic webhook, not per-platform
 integrations: `send_notification(text, target, extra)` POSTs a Slack-compatible
 `{"text": ...}` body to `NOTIFY_WEBHOOK_URL`, which Slack, Mattermost, and most
 Teams/Discord generic-webhook connectors accept as-is. Every send is appended to
@@ -145,8 +145,8 @@ So whenever you create or update a rule that is meant to reach a human, set
 correctly-firing rule that notifies nobody is a silent failure - call this out
 explicitly in your summary.
 
-The gate is on the triage path, not the rule: `main.py`, `run.py`, and
-`dashboard.py` call `notify_rule_matches`. Creating a rule does not by itself
+The gate is on the triage path, not the rule: `soc/triage/batch.py`, `soc/ops/watcher.py`, and
+`soc/web/dashboard.py` call `notify_rule_matches`. Creating a rule does not by itself
 deliver anything until an alert fires through one of those.
 
 ## Rules of engagement
@@ -162,7 +162,7 @@ deliver anything until an alert fires through one of those.
 
 - **`--period daily` can report zero activity when alerts really were triaged.**
   Period filtering only counts `triage_log.jsonl` entries carrying a real `ts`;
-  today that is only `run.py`'s watch-loop entries - `main.py` and the dashboard
+  today that is only `soc/ops/watcher.py`'s watch-loop entries - `soc/triage/batch.py` and the dashboard
   write on-demand entries without one. Use `--period all` to see everything, and
   say which period you used.
 - **A firing rule is not a notifying rule.** `action.notify` empty = silent by

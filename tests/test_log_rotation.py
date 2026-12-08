@@ -1,5 +1,5 @@
 """
-Offline tests for log_rotation.py. No network, MOCK_MODE only.
+Offline tests for soc/ops/log_rotation.py. No network, MOCK_MODE only.
 
 Run: python -m unittest tests.test_log_rotation -v
 """
@@ -29,21 +29,21 @@ class TestNeedsRotation(unittest.TestCase):
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_missing_file_does_not_need_rotation(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         r = log_rotation.needs_rotation(self.log_path)
         self.assertFalse(r["exists"])
         self.assertFalse(r["should_rotate"])
 
     def test_small_recent_file_does_not_need_rotation(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         self.log_path.write_text(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S")}) + "\n")
         r = log_rotation.needs_rotation(self.log_path, max_bytes=10_000_000, max_age_days=30)
         self.assertFalse(r["should_rotate"])
 
     def test_oversized_file_needs_rotation(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         self.log_path.write_text(json.dumps({"x": "y"}) + "\n")
         r = log_rotation.needs_rotation(self.log_path, max_bytes=5, max_age_days=9999)
@@ -51,7 +51,7 @@ class TestNeedsRotation(unittest.TestCase):
         self.assertIn("size", r["reason"])
 
     def test_old_entry_needs_rotation(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         old_ts = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - 100 * 86400))
         self.log_path.write_text(json.dumps({"ts": old_ts}) + "\n")
@@ -60,7 +60,7 @@ class TestNeedsRotation(unittest.TestCase):
         self.assertIn("days old", r["reason"])
 
     def test_malformed_first_line_falls_back_to_mtime(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         self.log_path.write_text("not json at all\n")
         r = log_rotation.needs_rotation(self.log_path, max_bytes=10_000_000, max_age_days=30)
@@ -79,20 +79,20 @@ class TestRotateLog(unittest.TestCase):
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
     def test_missing_file_is_a_noop(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         r = log_rotation.rotate_log(self.log_path)
         self.assertFalse(r["rotated"])
 
     def test_empty_file_is_a_noop(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         self.log_path.write_text("")
         r = log_rotation.rotate_log(self.log_path)
         self.assertFalse(r["rotated"])
 
     def test_rotates_and_compresses_content(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         entries = [{"alert_id": f"A{i}"} for i in range(5)]
         self.log_path.write_text("".join(json.dumps(e) + "\n" for e in entries))
@@ -113,7 +113,7 @@ class TestRotateLog(unittest.TestCase):
         self.assertEqual(restored, entries)
 
     def test_rotate_if_needed_only_rotates_when_over_threshold(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         self.log_path.write_text(json.dumps({"x": 1}) + "\n")
 
@@ -147,12 +147,12 @@ class TestPruneArchives(unittest.TestCase):
         return p
 
     def test_missing_archive_dir_returns_empty(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         self.assertEqual(log_rotation.prune_archives(self.archive_dir / "nope", keep_days=30), [])
 
     def test_prunes_only_old_archives(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         old = self._make_archive("old.jsonl.gz", age_days=400)
         recent = self._make_archive("recent.jsonl.gz", age_days=1)
@@ -162,7 +162,7 @@ class TestPruneArchives(unittest.TestCase):
         self.assertTrue(recent.exists())
 
     def test_keep_days_zero_prunes_everything(self):
-        import log_rotation
+        from soc.ops import log_rotation
 
         self._make_archive("a.jsonl.gz", age_days=1)
         self._make_archive("b.jsonl.gz", age_days=1)
@@ -172,8 +172,8 @@ class TestPruneArchives(unittest.TestCase):
 
 class TestRotateAll(unittest.TestCase):
     def test_rotate_all_uses_configured_paths(self):
-        import log_rotation
-        from config import cfg
+        from soc.config import cfg
+        from soc.ops import log_rotation
 
         tmp_dir = tempfile.mkdtemp(prefix="rotation-test-")
         try:

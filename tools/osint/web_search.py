@@ -41,8 +41,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-import guard
-from config import cfg
+from soc.config import cfg
+from soc.core import guard
 
 MAX_RESULTS = 8
 _SNIPPET_CAP = 300

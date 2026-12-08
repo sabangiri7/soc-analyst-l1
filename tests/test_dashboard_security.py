@@ -1,7 +1,7 @@
 """Regression tests: no stack-trace exposure at the dashboard API boundary.
 
 Covers the CodeQL Medium "Information exposure through an exception" finding
-on this branch (dashboard.py:451): a per-alert ``str(e)`` used to flow into
+on this branch (soc/web/dashboard.py:451): a per-alert ``str(e)`` used to flow into
 the triage JSON response. Unexpected exceptions are now caught at the API
 boundary:
 
@@ -26,8 +26,8 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import dashboard as dash  # noqa: E402
-from dashboard import app  # noqa: E402
+from soc.web import dashboard as dash  # noqa: E402
+from soc.web.dashboard import app  # noqa: E402
 
 
 def _assert_no_traceback_leak(test_case: unittest.TestCase, raw: str) -> None:
@@ -96,9 +96,7 @@ class ExceptionExposureBoundary(unittest.TestCase):
         message - never the ValueError repr, class name, file paths, or the
         offending (smuggled) user string."""
         with self.subTest(route="legacy /api/agent/start"):
-            r = self.client.post(
-                "/api/agent/start", json={"provider_id": "wazuh; id > /etc/hosts"}
-            )
+            r = self.client.post("/api/agent/start", json={"provider_id": "wazuh; id > /etc/hosts"})
             self.assertEqual(r.status_code, 400)
             self.assertEqual(
                 r.get_json()["error"],

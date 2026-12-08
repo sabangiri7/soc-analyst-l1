@@ -23,7 +23,7 @@ from typing import Any
 
 import requests
 
-from config import cfg
+from soc.config import cfg
 from tools.base import ToolError
 
 _SESSION = requests.Session()

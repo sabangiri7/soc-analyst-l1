@@ -45,7 +45,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from config import cfg
+from soc.config import cfg
 from tools.base import BaseWazuhTool, Permission, ToolContext, ToolError
 from tools.wazuh.local_rules import (
     LOCAL_RULES_FILE,

@@ -2,7 +2,7 @@
 Hermetic tests for the multi-agent overnight-watcher control:
 
   - agent_control plumbing (path safety, pid-preserving heartbeats, overview)
-  - run.py heartbeat-every-cycle fix (the "cannot stop the agent" bug: an idle
+  - soc/ops/watcher.py heartbeat-every-cycle fix (the "cannot stop the agent" bug: an idle
     SIEM used to leave the heartbeat stuck at "starting" so the dashboard
     disabled the Stop button)
   - dashboard /api/agents endpoints: overview counts, spawn (with log capture),
@@ -43,7 +43,7 @@ class TestSanitizeId(unittest.TestCase):
     """Agent ids become safe path segments - never able to traverse."""
 
     def test_traversal_and_junk_are_contained(self):
-        import agent_control as ac
+        from soc.ops import agent_control as ac
 
         self.assertEqual(ac.sanitize_id("a/b"), "a-b")
         self.assertEqual(ac.sanitize_id(".."), "default")
@@ -55,7 +55,7 @@ class TestSanitizeId(unittest.TestCase):
         self.assertNotIn("/", ac.sanitize_id("../../etc/shadow"))
 
     def test_default_keeps_legacy_layout_and_named_is_scoped(self):
-        import agent_control as ac
+        from soc.ops import agent_control as ac
 
         self.assertNotEqual(ac.heartbeat_path("default").parent, ac.heartbeat_path("wazuh").parent)
         self.assertEqual(ac.heartbeat_path("wazuh").name, "heartbeat.json")
@@ -66,7 +66,7 @@ class AgentControlTestBase(unittest.TestCase):
     """Isolates agent state in a fresh temp dir (cfg.AGENT_DIR) per test."""
 
     def setUp(self):
-        from config import cfg
+        from soc.config import cfg
 
         self.tmp = tempfile.mkdtemp(prefix="agent_ctl_")
         self._patch = mock.patch.object(cfg, "AGENT_DIR", self.tmp)
@@ -77,7 +77,7 @@ class AgentControlTestBase(unittest.TestCase):
 
     @staticmethod
     def _clean_legacy_artifacts():
-        from config import cfg
+        from soc.config import cfg
 
         for p in [cfg.AGENT_HEARTBEAT_PATH, cfg.AGENT_STOP_FILE, cfg.AGENT_LOG_FILE]:
             Path(p).unlink(missing_ok=True)
@@ -87,7 +87,7 @@ class TestRunHeartbeatEveryCycle(AgentControlTestBase):
     """Regression for the "I can only start, never stop" bug."""
 
     def test_idle_siem_still_writes_running_heartbeat(self):
-        import run as runm
+        from soc.ops import watcher as runm
 
         with mock.patch.object(runm, "AGENT_ID", "t-idle"):
 
@@ -108,7 +108,7 @@ class TestRunHeartbeatEveryCycle(AgentControlTestBase):
             self.assertEqual(hb["alerts_seen"], 0)
 
     def test_heartbeat_preserves_pid_across_cycle_updates(self):
-        import agent_control as ac
+        from soc.ops import agent_control as ac
 
         ac.write_heartbeat(
             "t-pid", {"status": "starting", "pid": 12345, "at": _ts(), "reason": "started"}
@@ -124,8 +124,8 @@ class TestRunHeartbeatEveryCycle(AgentControlTestBase):
 
     def test_idle_watcher_exits_on_stop_file(self):
         """The 'can't stop it' bug: an idle watcher ignored the stop-file."""
-        import agent_control as ac
-        import run as runm
+        from soc.ops import agent_control as ac
+        from soc.ops import watcher as runm
 
         with mock.patch.object(runm, "AGENT_ID", "t-idle"):
 
@@ -147,13 +147,13 @@ class TestDashboardAgentEndpoints(AgentControlTestBase):
 
     @classmethod
     def setUpClass(cls):
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         cls.client = app.test_client()
 
     def test_agents_overview_counts(self):
-        import agent_control as ac
+        from soc.ops import agent_control as ac
 
         ac.write_heartbeat(
             "wazuh",
@@ -179,8 +179,8 @@ class TestDashboardAgentEndpoints(AgentControlTestBase):
         self.assertFalse(by_id["splunk"]["running"])
 
     def test_agents_start_spawns_with_agent_id_and_log_redirect(self):
-        import agent_control as ac
-        import dashboard as dash
+        from soc.ops import agent_control as ac
+        from soc.web import dashboard as dash
 
         proc = mock.Mock()
         proc.pid = 4242
@@ -196,7 +196,7 @@ class TestDashboardAgentEndpoints(AgentControlTestBase):
 
         args, kwargs = popen.call_args
         cmd = args[0]
-        self.assertTrue(any(c.endswith("run.py") for c in cmd), cmd)
+        self.assertEqual(cmd[1:], ["-m", "soc.ops.watcher"], cmd)
         # the command line is fully static: identity+selector ride in env
         self.assertNotIn("--agent-id", cmd)
         self.assertNotIn("--siem", cmd)
@@ -216,7 +216,7 @@ class TestDashboardAgentEndpoints(AgentControlTestBase):
         self.assertEqual(hb["status"], "starting")
 
     def test_agents_start_conflicts_when_already_running(self):
-        import agent_control as ac
+        from soc.ops import agent_control as ac
 
         ac.write_heartbeat("busy", {"status": "running", "pid": os.getpid(), "at": _ts()})
         r = self.client.post("/api/agents/start", json={"agent_id": "busy"})
@@ -224,7 +224,7 @@ class TestDashboardAgentEndpoints(AgentControlTestBase):
         self.assertIn("already running", r.get_json()["error"])
 
     def test_graceful_stop_terms_process_and_drops_stop_file(self):
-        import agent_control as ac
+        from soc.ops import agent_control as ac
 
         victim = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
         self.addCleanup(lambda: victim.kill() if victim.poll() is None else None)
@@ -242,7 +242,7 @@ class TestDashboardAgentEndpoints(AgentControlTestBase):
         self.assertTrue(ac.stop_file_path("grace").exists())
 
     def test_kill_switch_sigkills_and_marks_stopped(self):
-        import agent_control as ac
+        from soc.ops import agent_control as ac
 
         victim = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
         self.addCleanup(lambda: victim.kill() if victim.poll() is None else None)
@@ -262,7 +262,7 @@ class TestDashboardAgentEndpoints(AgentControlTestBase):
         self.assertFalse(ac.status("victim")["running"])
 
     def test_agent_logs_returns_tail(self):
-        import agent_control as ac
+        from soc.ops import agent_control as ac
 
         log = ac.log_file_path("logger")
         log.parent.mkdir(parents=True, exist_ok=True)
@@ -284,12 +284,13 @@ class TestDashboardAgentEndpoints(AgentControlTestBase):
     def test_stop_finds_watcher_without_heartbeat_pid(self):
         """Stop must still kill a watcher whose heartbeat lost its pid
         (older watchers overwrote the pid after the first alert cycle)."""
-        import agent_control as ac
+        from soc.ops import agent_control as ac
 
         watcher = subprocess.Popen(
             [
                 sys.executable,
-                "run.py",
+                "-m",
+                "soc.ops.watcher",
                 "--agent-id",
                 "ghost",
                 "--provider",
@@ -325,7 +326,7 @@ class TestDashboardAgentEndpoints(AgentControlTestBase):
         self.assertTrue(ac.stop_file_path("ghost").exists())
 
     def test_legacy_default_agent_status_and_stop_still_work(self):
-        import agent_control as ac
+        from soc.ops import agent_control as ac
 
         r = self.client.get("/api/agent")
         self.assertEqual(r.status_code, 200)
@@ -339,7 +340,7 @@ class TestDashboardAgentEndpoints(AgentControlTestBase):
         hb = ac.read_heartbeat("default")
         hb.pop("pid", None)
         ac.heartbeat_path("default").write_text(json.dumps(hb))
-        with mock.patch("dashboard.ac.find_watcher_pids", return_value=[]):
+        with mock.patch("soc.web.dashboard.ac.find_watcher_pids", return_value=[]):
             r2 = self.client.post("/api/agent/stop", json={})
         self.assertEqual(r2.status_code, 200)
         body2 = r2.get_json()

@@ -1,5 +1,5 @@
 """
-Offline tests for notify.py - no real network calls (requests.post is
+Offline tests for soc/triage/notify.py - no real network calls (requests.post is
 mocked), MOCK_MODE only.
 
 Run: python -m unittest tests.test_notify -v
@@ -32,7 +32,7 @@ class FakeResponse:
 
 class TestSendNotification(unittest.TestCase):
     def setUp(self):
-        from config import cfg
+        from soc.config import cfg
 
         self._orig_webhook = cfg.NOTIFY_WEBHOOK_URL
         self.tmp_log = tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False)
@@ -41,7 +41,7 @@ class TestSendNotification(unittest.TestCase):
         cfg.NOTIFICATIONS_LOG_PATH = self.tmp_log.name
 
     def tearDown(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.NOTIFY_WEBHOOK_URL = self._orig_webhook
         cfg.NOTIFICATIONS_LOG_PATH = self._orig_log_path
@@ -52,8 +52,8 @@ class TestSendNotification(unittest.TestCase):
         return [json.loads(l) for l in lines if l.strip()]
 
     def test_no_webhook_configured_logs_only(self):
-        import notify
-        from config import cfg
+        from soc.config import cfg
+        from soc.triage import notify
 
         cfg.NOTIFY_WEBHOOK_URL = ""
         result = notify.send_notification("hello")
@@ -65,11 +65,11 @@ class TestSendNotification(unittest.TestCase):
         self.assertFalse(entries[0]["result"]["sent"])
 
     def test_webhook_success_is_logged(self):
-        import notify
-        from config import cfg
+        from soc.config import cfg
+        from soc.triage import notify
 
         cfg.NOTIFY_WEBHOOK_URL = "https://hooks.example.com/T000/B000/xxx"
-        with mock.patch("notify.requests.post", return_value=FakeResponse(200)) as m:
+        with mock.patch("soc.triage.notify.requests.post", return_value=FakeResponse(200)) as m:
             result = notify.send_notification("brute force detected", target="#soc-alerts")
         self.assertTrue(result["ok"])
         self.assertTrue(result["sent"])
@@ -81,11 +81,11 @@ class TestSendNotification(unittest.TestCase):
         self.assertTrue(entries[0]["result"]["sent"])
 
     def test_webhook_failure_is_caught_and_logged_not_raised(self):
-        import notify
-        from config import cfg
+        from soc.config import cfg
+        from soc.triage import notify
 
         cfg.NOTIFY_WEBHOOK_URL = "https://hooks.example.com/broken"
-        with mock.patch("notify.requests.post", side_effect=ConnectionError("refused")):
+        with mock.patch("soc.triage.notify.requests.post", side_effect=ConnectionError("refused")):
             result = notify.send_notification("hello")  # must not raise
         self.assertFalse(result["ok"])
         self.assertFalse(result["sent"])
@@ -94,18 +94,18 @@ class TestSendNotification(unittest.TestCase):
         self.assertFalse(entries[0]["result"]["ok"])
 
     def test_webhook_http_error_is_caught(self):
-        import notify
-        from config import cfg
+        from soc.config import cfg
+        from soc.triage import notify
 
         cfg.NOTIFY_WEBHOOK_URL = "https://hooks.example.com/xxx"
-        with mock.patch("notify.requests.post", return_value=FakeResponse(500)):
+        with mock.patch("soc.triage.notify.requests.post", return_value=FakeResponse(500)):
             result = notify.send_notification("hello")
         self.assertFalse(result["ok"])
 
 
 class TestNotifyRuleMatches(unittest.TestCase):
     def setUp(self):
-        from config import cfg
+        from soc.config import cfg
 
         self._orig_webhook = cfg.NOTIFY_WEBHOOK_URL
         cfg.NOTIFY_WEBHOOK_URL = ""  # log-only is enough to test the wrapper's selection logic
@@ -115,14 +115,14 @@ class TestNotifyRuleMatches(unittest.TestCase):
         cfg.NOTIFICATIONS_LOG_PATH = self.tmp_log.name
 
     def tearDown(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.NOTIFY_WEBHOOK_URL = self._orig_webhook
         cfg.NOTIFICATIONS_LOG_PATH = self._orig_log_path
         Path(self.tmp_log.name).unlink(missing_ok=True)
 
     def test_only_triggered_matches_with_notify_set_fire(self):
-        import notify
+        from soc.triage import notify
 
         alert = {"alert_id": "SPLK-1", "rule_name": "Brute force"}
         matches = [
@@ -139,7 +139,7 @@ class TestNotifyRuleMatches(unittest.TestCase):
         self.assertEqual(len(results), 1)  # only the third one qualifies
 
     def test_message_includes_rule_name_and_alert_id(self):
-        import notify
+        from soc.triage import notify
 
         alert = {"alert_id": "SPLK-42", "rule_name": "Malware detection"}
         matches = [
@@ -157,7 +157,7 @@ class TestNotifyRuleMatches(unittest.TestCase):
         self.assertIn("malware", entries[0]["text"])
 
     def test_no_triggered_matches_sends_nothing(self):
-        import notify
+        from soc.triage import notify
 
         results = notify.notify_rule_matches({"alert_id": "x"}, [])
         self.assertEqual(results, [])

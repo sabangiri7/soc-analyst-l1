@@ -1503,7 +1503,7 @@ class TestRegistryPermissionGate(unittest.TestCase):
             "data": {"affected_items": [RULE_5760], "total_affected_items": 1}
         }
         ctx = make_ctx(wazuh=self.wazuh, indexer=self.indexer)
-        with mock.patch("audit.audit_log"):
+        with mock.patch("soc.core.audit.audit_log"):
             out = registry.execute(ctx, "get_wazuh_rules", {"limit": 5})
         self.assertEqual(out["status"], "ok")
         self.assertEqual(out["result"]["count"], 1)
@@ -1515,9 +1515,9 @@ class TestRegistryPermissionGate(unittest.TestCase):
         self.wazuh.put_rules_file.return_value = {"message": "ok"}
         ctx = make_ctx(wazuh=self.wazuh, indexer=self.indexer)
         with (
-            mock.patch("audit.audit_log") as ml,
+            mock.patch("soc.core.audit.audit_log") as ml,
             mock.patch(
-                "approvals.create_proposal",
+                "soc.core.approvals.create_proposal",
                 return_value={"id": "appr-123", "action": "create_wazuh_rule"},
             ) as mc,
         ):
@@ -1540,7 +1540,7 @@ class TestRegistryPermissionGate(unittest.TestCase):
             indexer=self.indexer,
             approval={"action": "create_wazuh_rule", "status": "approved"},
         )
-        with mock.patch("audit.audit_log"):
+        with mock.patch("soc.core.audit.audit_log"):
             out = registry.execute(
                 ctx, "create_wazuh_rule", {"rule_xml": self.RULE, "reason": "approved run"}
             )
@@ -1557,7 +1557,7 @@ class TestRegistryPermissionGate(unittest.TestCase):
             indexer=self.indexer,
             approval={"action": "delete_wazuh_rule", "status": "approved"},
         )
-        with mock.patch("audit.audit_log"):
+        with mock.patch("soc.core.audit.audit_log"):
             out = registry.execute(ctx, "create_wazuh_rule", {"rule_xml": self.RULE, "reason": "x"})
         self.assertEqual(out["status"], "error")
         self.assertIn("Approval mismatch", out["error"])
@@ -1567,7 +1567,7 @@ class TestRegistryPermissionGate(unittest.TestCase):
         from tools import registry
 
         ctx = make_ctx(wazuh=self.wazuh, indexer=self.indexer)
-        with mock.patch("audit.audit_log") as ml:
+        with mock.patch("soc.core.audit.audit_log") as ml:
             out = registry.execute(ctx, "get_wazuh_rule", {})  # rule_id required
         self.assertEqual(out["status"], "error")
         self.assertIn("Missing required parameter: rule_id", out["error"])
@@ -1581,7 +1581,7 @@ class TestRegistryPermissionGate(unittest.TestCase):
             "data": {"affected_items": [], "total_affected_items": 0}
         }
         ctx = make_ctx(wazuh=self.wazuh, indexer=self.indexer)
-        with mock.patch("audit.audit_log"):
+        with mock.patch("soc.core.audit.audit_log"):
             out = registry.execute(ctx, "get_wazuh_rules", {"limit": 5}, silent=True)
         self.assertIsInstance(out, dict)
         self.assertEqual(out.get("count"), 0)
@@ -1691,25 +1691,33 @@ class TestFrequencyValidation(unittest.TestCase):
         learn something knowable offline. Live manager: the attribute form is
         rejected, the child form is accepted."""
         from tools.wazuh.validation import validate_wazuh_rule_xml
+
         v = validate_wazuh_rule_xml(
             '<rule id="200001" level="10" frequency="5" timeframe="60" '
             'if_matched_sid="5710,5760" same_source_ip="yes">'
-            '<description>SSH brute force</description></rule>')
+            "<description>SSH brute force</description></rule>"
+        )
         self.assertFalse(v["valid"])
-        self.assertTrue(any("if_matched_sid" in e and "attribute" in e
-                            for e in v["errors"]))
+        self.assertTrue(any("if_matched_sid" in e and "attribute" in e for e in v["errors"]))
         self.assertTrue(any("same_source_ip" in e for e in v["errors"]))
         # the error must show the working form, not just complain
-        self.assertTrue(any("<if_matched_sid>5710,5760</if_matched_sid>" in e
-                            for e in v["errors"]))
+        self.assertTrue(any("<if_matched_sid>5710,5760</if_matched_sid>" in e for e in v["errors"]))
 
     def test_child_only_tags_rejected_individually_as_attributes(self):
         from tools.wazuh.validation import validate_wazuh_rule_xml
-        for tag in ("if_matched_sid", "same_source_ip", "same_id",
-                    "not_sid", "not_group", "if_matched_level"):
+
+        for tag in (
+            "if_matched_sid",
+            "same_source_ip",
+            "same_id",
+            "not_sid",
+            "not_group",
+            "if_matched_level",
+        ):
             v = validate_wazuh_rule_xml(
                 f'<rule id="200004" level="10" frequency="3" timeframe="60" '
-                f'{tag}="5760"><description>x</description></rule>')
+                f'{tag}="5760"><description>x</description></rule>'
+            )
             self.assertFalse(v["valid"], f"{tag} should be rejected as an attribute")
             self.assertTrue(any(tag in e for e in v["errors"]), v["errors"])
 
@@ -1718,10 +1726,12 @@ class TestFrequencyValidation(unittest.TestCase):
         suggested form must itself be valid: <same_source_ip />, never
         '<same_source_ip> /yes</same_source_ip>'."""
         from tools.wazuh.validation import validate_wazuh_rule_xml
+
         v = validate_wazuh_rule_xml(
             '<rule id="200006" level="10" frequency="5" timeframe="60" '
             'same_source_ip="yes"><if_matched_sid>5760</if_matched_sid>'
-            '<description>x</description></rule>')
+            "<description>x</description></rule>"
+        )
         msg = next(e for e in v["errors"] if "same_source_ip" in e)
         self.assertIn("<same_source_ip />", msg)
         self.assertNotIn("> /yes", msg)
@@ -1731,44 +1741,54 @@ class TestFrequencyValidation(unittest.TestCase):
         15 tags (if_sid, match, 4.x same_srcip / different_*) used to pass
         validation and die at upload with 1113."""
         from tools.wazuh.validation import validate_wazuh_rule_xml
-        for attr, fix in (('if_sid="5716"', "<if_sid>5716</if_sid>"),
-                          ('match="Failed password"', "<match>Failed password</match>"),
-                          ('same_srcip="yes"', "<same_srcip />"),
-                          ('different_srcip="yes"', "<different_srcip />")):
+
+        for attr, fix in (
+            ('if_sid="5716"', "<if_sid>5716</if_sid>"),
+            ('match="Failed password"', "<match>Failed password</match>"),
+            ('same_srcip="yes"', "<same_srcip />"),
+            ('different_srcip="yes"', "<different_srcip />"),
+        ):
             v = validate_wazuh_rule_xml(
                 f'<rule id="200007" level="10" frequency="5" timeframe="60" {attr}>'
-                '<if_matched_sid>5760</if_matched_sid><description>x</description></rule>')
+                "<if_matched_sid>5760</if_matched_sid><description>x</description></rule>"
+            )
             self.assertFalse(v["valid"], attr)
             self.assertTrue(any(fix in e for e in v["errors"]), (attr, v["errors"]))
 
     def test_every_documented_rule_attribute_is_accepted(self):
         from tools.wazuh.validation import validate_wazuh_rule_xml
+
         v = validate_wazuh_rule_xml(
             '<rule id="200008" level="3" maxsize="512" ignore="60" overwrite="yes" noalert="1">'
-            '<if_sid>5716</if_sid><description>x</description></rule>')
+            "<if_sid>5716</if_sid><description>x</description></rule>"
+        )
         self.assertTrue(v["valid"], v["errors"])
 
     def test_valid_child_form_still_passes(self):
         """The fix must not break the form the manager actually accepts."""
         from tools.wazuh.validation import validate_wazuh_rule_xml
+
         v = validate_wazuh_rule_xml(
             '<rule id="200001" level="10" frequency="5" timeframe="60">\n'
-            '  <if_matched_sid>5710,5760</if_matched_sid>\n'
-            '  <same_source_ip />\n'
-            '  <description>SSH brute force</description>\n'
-            '</rule>')
+            "  <if_matched_sid>5710,5760</if_matched_sid>\n"
+            "  <same_source_ip />\n"
+            "  <description>SSH brute force</description>\n"
+            "</rule>"
+        )
         self.assertTrue(v["valid"], v["errors"])
 
     def test_valid_rule_attributes_are_not_false_positived(self):
         """id/level/frequency/timeframe ARE real rule attributes - the new
         check must only fire on correlation elements."""
         from tools.wazuh.validation import validate_wazuh_rule_xml
+
         v = validate_wazuh_rule_xml(
             '<rule id="200005" level="10" frequency="5" timeframe="60" '
             'noalert="1">\n'
-            '  <if_matched_sid>5760</if_matched_sid>\n'
-            '  <description>x</description>\n'
-            '</rule>')
+            "  <if_matched_sid>5760</if_matched_sid>\n"
+            "  <description>x</description>\n"
+            "</rule>"
+        )
         self.assertTrue(v["valid"], v["errors"])
 
 

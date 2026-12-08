@@ -11,12 +11,12 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
-from config import cfg
 from llm import get_provider
 from llm.anthropic_provider import AnthropicProvider
 from llm.google_provider import GoogleProvider, to_google_contents
 from llm.mock_provider import MockProvider
 from llm.openai_compat_provider import OpenAICompatProvider, to_openai_messages, to_openai_tools
+from soc.config import cfg
 
 CANONICAL_TOOLS = [
     {

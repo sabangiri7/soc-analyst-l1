@@ -27,7 +27,7 @@ os.environ.setdefault("LLM_PROVIDER", "mock")
 BASE = Path(__file__).resolve().parent.parent
 os.chdir(BASE)
 
-MD_JS = BASE / "static" / "md.js"
+MD_JS = BASE / "soc" / "web" / "static" / "md.js"
 
 NODE = shutil.which("node")
 
@@ -329,7 +329,7 @@ class TestTemplateWiring(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.html = (BASE / "templates" / "index.html").read_text(encoding="utf-8")
+        cls.html = (BASE / "soc" / "web" / "templates" / "index.html").read_text(encoding="utf-8")
 
     def test_script_is_loaded_before_the_inline_script(self):
         self.assertIn("url_for('static', filename='md.js')", self.html)
@@ -379,7 +379,7 @@ class TestTemplateWiring(unittest.TestCase):
     def test_static_asset_is_ungated_exactly(self):
         """A <script src> cannot send an Authorization header, so md.js has to
         be reachable - but as an exact path, not a blanket /static/ prefix."""
-        src = (BASE / "dashboard.py").read_text(encoding="utf-8")
+        src = (BASE / "soc" / "web" / "dashboard.py").read_text(encoding="utf-8")
         self.assertIn("_UNGATED_ASSETS", src)
         self.assertIn('"/static/md.js"', src)
         block = src.split("_UNGATED_ASSETS = frozenset(")[1].split(")")[0]
@@ -388,7 +388,7 @@ class TestTemplateWiring(unittest.TestCase):
 
 class TestAuthGate(unittest.TestCase):
     def test_md_js_is_reachable_with_auth_on(self):
-        import dashboard
+        from soc.web import dashboard
 
         dashboard.app.config["TESTING"] = True
         c = dashboard.app.test_client()
@@ -398,12 +398,12 @@ class TestAuthGate(unittest.TestCase):
 
     def test_gate_still_blocks_other_static_paths(self):
         """The exemption is exact, so anything else under /static/ stays gated."""
-        import dashboard
+        from soc.web import dashboard
 
         self.assertEqual(dashboard._UNGATED_ASSETS, frozenset({"/static/md.js"}))
 
     def test_api_stays_gated(self):
-        import dashboard
+        from soc.web import dashboard
 
         self.assertNotIn("/api/health", dashboard._UNGATED_ASSETS)
 

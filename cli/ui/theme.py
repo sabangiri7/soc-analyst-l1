@@ -15,6 +15,7 @@ Palette (define once, reference everywhere):
 Status colours (small, consistent, safety-meaning only):
   approve/success = #3FB950, reject/error = #F85149, warning/pending = #E3B341
 """
+
 from __future__ import annotations
 
 import os
@@ -42,28 +43,32 @@ SOC_UI_THEME = os.environ.get("SOC_UI_THEME", "royal")
 # --------------------------------------------------------------------------- #
 # rich theme
 # --------------------------------------------------------------------------- #
-RICH_THEME = Theme({
-    "accent": f"bold {ROYAL}",
-    "tool": ROYAL_LIGHT,
-    "result": GREY,
-    "muted": GREY,
-    "border": ROYAL,
-    "ok": OK,
-    "err": ERR,
-    "warn": WARN,
-})
+RICH_THEME = Theme(
+    {
+        "accent": f"bold {ROYAL}",
+        "tool": ROYAL_LIGHT,
+        "result": GREY,
+        "muted": GREY,
+        "border": ROYAL,
+        "ok": OK,
+        "err": ERR,
+        "warn": WARN,
+    }
+)
 
 # --------------------------------------------------------------------------- #
 # prompt_toolkit style
 # --------------------------------------------------------------------------- #
-PT_STYLE = Style.from_dict({
-    "": f"{WHITE} bg:{BLACK}",
-    "prompt": f"bold {ROYAL}",
-    "bottom-toolbar": f"{ROYAL_LIGHT} bg:{BLACK}",
-    "completion-menu": f"{WHITE} bg:{BLACK}",
-    "completion-menu.completion.current": f"bg:{ROYAL} {BLACK}",
-    "completion-menu.meta.completion": f"{GREY} bg:{BLACK}",
-})
+PT_STYLE = Style.from_dict(
+    {
+        "": f"{WHITE} bg:{BLACK}",
+        "prompt": f"bold {ROYAL}",
+        "bottom-toolbar": f"{ROYAL_LIGHT} bg:{BLACK}",
+        "completion-menu": f"{WHITE} bg:{BLACK}",
+        "completion-menu.completion.current": f"bg:{ROYAL} {BLACK}",
+        "completion-menu.meta.completion": f"{GREY} bg:{BLACK}",
+    }
+)
 
 # --------------------------------------------------------------------------- #
 # 256-color fallbacks (nearest to the palette above)
@@ -77,6 +82,7 @@ OK_256 = "46"
 ERR_256 = "196"
 WARN_256 = "214"
 
+
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
@@ -88,11 +94,27 @@ def _no_color() -> bool:
         return True
     return False
 
+
 __all__ = [
-    "BLACK", "ROYAL", "ROYAL_LIGHT", "ROYAL_DIM", "WHITE", "GREY",
-    "OK", "ERR", "WARN", "SOC_UI_THEME",
-    "RICH_THEME", "PT_STYLE",
-    "ROYAL_256", "ROYAL_LIGHT_256", "WHITE_256", "GREY_256",
-    "BLACK_256", "OK_256", "ERR_256", "WARN_256",
+    "BLACK",
+    "ROYAL",
+    "ROYAL_LIGHT",
+    "ROYAL_DIM",
+    "WHITE",
+    "GREY",
+    "OK",
+    "ERR",
+    "WARN",
+    "SOC_UI_THEME",
+    "RICH_THEME",
+    "PT_STYLE",
+    "ROYAL_256",
+    "ROYAL_LIGHT_256",
+    "WHITE_256",
+    "GREY_256",
+    "BLACK_256",
+    "OK_256",
+    "ERR_256",
+    "WARN_256",
     "_no_color",
 ]

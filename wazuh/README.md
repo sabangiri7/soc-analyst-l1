@@ -86,9 +86,7 @@ WAZUH_VERIFY_SSL=false      # self-signed CA by default
 Then:
 
 ```bash
-python main.py live --siem wazuh
-# or add it as a dashboard provider:
-python dashboard.py          # Add provider -> Wazuh
+python3 soc.py --siem wazuh     # dashboard + watcher + MCP, pulling from this stack
 ```
 
 Give the stack a minute and generate some load (e.g. `nmap -sT localhost` or
@@ -97,8 +95,8 @@ a failed `sudo`) so there are alerts to triage, then hit
 
 ## Push alerts to the agent + MCP server (Docker)
 
-`docker-compose.soc.yml` adds the triage dashboard (`soc-agent`, :5001) and the
-Wazuh MCP server (`soc-mcp`, :8765) to this stack, and mounts the
+`docker-compose.soc.yml` adds the SOC agent (`soc-agent`, running `python soc.py`:
+dashboard on :5001, MCP server on :8765, plus the watcher) to this stack, and mounts the
 `custom-soc-l1` integration into the manager, so alerts at level 7 or above are
 triaged automatically. For the steps, see
 [`../docs/mcp_server.md`](../docs/mcp_server.md#3-all-of-it-next-to-the-bundled-wazuh-stack-docker).

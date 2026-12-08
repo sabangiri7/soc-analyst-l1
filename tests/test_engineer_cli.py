@@ -1,5 +1,5 @@
 """
-Tests for the terminal agent (scripts_engineer_cli.py).
+Tests for the terminal agent (cli/engineer.py).
 
 Drives the REAL CLI entry point (argparse -> EngineerCLI -> SOCEngineer) with
 a scripted LLM provider, so the wiring under test is exactly what an operator
@@ -22,9 +22,9 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import scripts_engineer_cli as cli_mod  # noqa: E402
-from config import cfg  # noqa: E402
+from cli import engineer as cli_mod  # noqa: E402
 from llm.base import LLMResponse, ToolCall  # noqa: E402
+from soc.config import cfg  # noqa: E402
 
 
 def _answer(message: str, data: dict | None = None) -> LLMResponse:
@@ -64,7 +64,7 @@ def _engineer(model: ScriptedModel, wazuh: mock.MagicMock | None = None):
         mock.patch("agent.soc_engineer.get_provider", return_value=model),
         mock.patch("agent.soc_engineer.WazuhManagerAPI", return_value=wazuh),
         mock.patch("agent.soc_engineer.IndexerClient", return_value=mock.MagicMock()),
-        mock.patch("audit.audit_log") as am,
+        mock.patch("soc.core.audit.audit_log") as am,
     ):
         yield wazuh, am
 
@@ -190,7 +190,7 @@ class TestCliSessions(unittest.TestCase):
 class TestCliProposals(unittest.TestCase):
     def test_list_proposals_pending(self):
         with mock.patch(
-            "approvals.list_proposals",
+            "soc.core.approvals.list_proposals",
             return_value=[
                 {
                     "id": "appr-1",
@@ -210,10 +210,10 @@ class TestCliProposals(unittest.TestCase):
     def test_approve_flag_wires_approvals(self):
         with (
             mock.patch(
-                "approvals.approve", return_value={"id": "appr-1", "status": "approved"}
+                "soc.core.approvals.approve", return_value={"id": "appr-1", "status": "approved"}
             ) as ap,
-            mock.patch("approvals.public_view", side_effect=lambda r: r),
-            mock.patch("audit.audit_log") as am,
+            mock.patch("soc.core.approvals.public_view", side_effect=lambda r: r),
+            mock.patch("soc.core.audit.audit_log") as am,
         ):
             code, _ = _run(["--approve", "appr-1"])
         self.assertEqual(code, 0)
@@ -229,12 +229,15 @@ class TestCliProposals(unittest.TestCase):
         self.assertEqual(approved[0].kwargs["result"]["by"], cfg.ENGINE_USER)
 
     def test_approve_policy_denial_is_friendly(self):
-        import approvals as approvals_mod
+        from soc.core import approvals as approvals_mod
 
         def _deny(*a, **kw):
             raise approvals_mod.ApprovalPolicyError("no self-approval")
 
-        with mock.patch("approvals.approve", side_effect=_deny), mock.patch("audit.audit_log"):
+        with (
+            mock.patch("soc.core.approvals.approve", side_effect=_deny),
+            mock.patch("soc.core.audit.audit_log"),
+        ):
             code, out = _run(["--approve", "appr-1"])
         self.assertEqual(code, 1)
         self.assertIn("policy", out)
@@ -242,9 +245,10 @@ class TestCliProposals(unittest.TestCase):
     def test_execute_forwards_confirm_flag(self):
         with (
             mock.patch(
-                "approval_executor.execute_proposal", return_value={"ok": True, "http_status": 200}
+                "soc.core.approval_executor.execute_proposal",
+                return_value={"ok": True, "http_status": 200},
             ) as ex,
-            mock.patch("approvals.get_proposal"),
+            mock.patch("soc.core.approvals.get_proposal"),
         ):
             code_no, _ = _run(["--execute", "appr-1"])
             code_yes, _ = _run(["--execute", "appr-1", "--confirm"])
@@ -324,10 +328,10 @@ class TestCliRejectDetail(unittest.TestCase):
     def test_reject_flag_wires_and_audits(self):
         with (
             mock.patch(
-                "approvals.reject", return_value={"id": "appr-1", "status": "rejected"}
+                "soc.core.approvals.reject", return_value={"id": "appr-1", "status": "rejected"}
             ) as rj,
-            mock.patch("approvals.public_view", side_effect=lambda r: r),
-            mock.patch("audit.audit_log") as am,
+            mock.patch("soc.core.approvals.public_view", side_effect=lambda r: r),
+            mock.patch("soc.core.audit.audit_log") as am,
         ):
             code, _ = _run(["--reject", "appr-1", "--reason", "too noisy"])
         self.assertEqual(code, 0)
@@ -341,7 +345,7 @@ class TestCliRejectDetail(unittest.TestCase):
 
     def test_proposal_detail_flag(self):
         with mock.patch(
-            "approvals.get_proposal",
+            "soc.core.approvals.get_proposal",
             return_value={
                 "id": "appr-1",
                 "action": "create_wazuh_rule",
@@ -355,7 +359,7 @@ class TestCliRejectDetail(unittest.TestCase):
         self.assertIn("<rule/>", out)
 
     def test_proposal_detail_not_found(self):
-        with mock.patch("approvals.get_proposal", return_value=None):
+        with mock.patch("soc.core.approvals.get_proposal", return_value=None):
             code, out = _run(["--proposal", "missing"])
         self.assertEqual(code, 1)
         self.assertIn("not found", out)
@@ -397,9 +401,9 @@ class TestCliTerminalOps(unittest.TestCase):
 
     def test_pending_count_reads_approvals_store(self):
         cli = self._cli()
-        with mock.patch("approvals.list_proposals", return_value=[{"id": "x"}]):
+        with mock.patch("soc.core.approvals.list_proposals", return_value=[{"id": "x"}]):
             self.assertEqual(cli._pending_count(), 1)
-        with mock.patch("approvals.list_proposals", return_value=[]):
+        with mock.patch("soc.core.approvals.list_proposals", return_value=[]):
             self.assertEqual(cli._pending_count(), 0)
 
     def test_manager_status_runs_read_tool(self):
@@ -430,7 +434,7 @@ class TestCliTerminalOps(unittest.TestCase):
 
 
 class TestCliFindToolsRender(unittest.TestCase):
-    """Regression for scripts_engineer_cli.py:410: the find_tools event line
+    """Regression for cli/engineer.py:410: the find_tools event line
     used a \\u2026 escape inside an f-string *expression* part, which is a
     SyntaxError on Python 3.11 (only legal from 3.12+, PEP 701). The literal
     now lives outside the expression; these tests pin the rendered output."""

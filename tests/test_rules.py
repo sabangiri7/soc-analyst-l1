@@ -1,5 +1,5 @@
 """
-Offline tests for rules.py (alert rules engine) and the /api/rules dashboard
+Offline tests for soc/triage/rules.py (alert rules engine) and the /api/rules dashboard
 routes. Runs with MOCK_MODE only - no API keys, no network.
 
 Run: cd soc-analyst-l1 && python -m unittest tests.test_rules -v
@@ -35,7 +35,7 @@ class TestConditionEvaluationOffline(unittest.TestCase):
     """Unit tests for evaluate_condition/evaluate_match - no files touched."""
 
     def test_eq_top_level_field(self):
-        import rules
+        from soc.triage import rules
 
         self.assertTrue(
             rules.evaluate_condition(
@@ -49,7 +49,7 @@ class TestConditionEvaluationOffline(unittest.TestCase):
         )
 
     def test_raw_fields_fallback(self):
-        import rules
+        from soc.triage import rules
 
         # "mfa_satisfied" isn't a top-level key - should fall back into raw_fields.
         self.assertTrue(
@@ -59,12 +59,12 @@ class TestConditionEvaluationOffline(unittest.TestCase):
         )
 
     def test_dotted_path(self):
-        import rules
+        from soc.triage import rules
 
         self.assertEqual(rules._get_field(SAMPLE_ALERT, "raw_fields.failed_count"), 12)
 
     def test_in_and_not_in(self):
-        import rules
+        from soc.triage import rules
 
         self.assertTrue(
             rules.evaluate_condition(
@@ -78,7 +78,7 @@ class TestConditionEvaluationOffline(unittest.TestCase):
         )
 
     def test_contains(self):
-        import rules
+        from soc.triage import rules
 
         self.assertTrue(
             rules.evaluate_condition(
@@ -92,7 +92,7 @@ class TestConditionEvaluationOffline(unittest.TestCase):
         )
 
     def test_gt_gte_lt_lte(self):
-        import rules
+        from soc.triage import rules
 
         self.assertTrue(
             rules.evaluate_condition(
@@ -111,7 +111,7 @@ class TestConditionEvaluationOffline(unittest.TestCase):
         )
 
     def test_exists_not_exists(self):
-        import rules
+        from soc.triage import rules
 
         self.assertTrue(rules.evaluate_condition({"field": "src_ip", "op": "exists"}, SAMPLE_ALERT))
         self.assertTrue(
@@ -122,7 +122,7 @@ class TestConditionEvaluationOffline(unittest.TestCase):
         )  # missing entirely
 
     def test_regex(self):
-        import rules
+        from soc.triage import rules
 
         self.assertTrue(
             rules.evaluate_condition(
@@ -136,14 +136,14 @@ class TestConditionEvaluationOffline(unittest.TestCase):
         )
 
     def test_bad_regex_is_false_not_crash(self):
-        import rules
+        from soc.triage import rules
 
         self.assertFalse(
             rules.evaluate_condition({"field": "src_ip", "op": "regex", "value": "["}, SAMPLE_ALERT)
         )
 
     def test_match_mode_all_vs_any(self):
-        import rules
+        from soc.triage import rules
 
         conditions = [
             {"field": "severity", "op": "eq", "value": "high"},
@@ -157,7 +157,7 @@ class TestConditionEvaluationOffline(unittest.TestCase):
         )
 
     def test_empty_conditions_always_match(self):
-        import rules
+        from soc.triage import rules
 
         self.assertTrue(rules.evaluate_match({"mode": "all", "conditions": []}, SAMPLE_ALERT))
 
@@ -168,9 +168,9 @@ class TestConditionEvaluationOffline(unittest.TestCase):
         # real cfg.LOOKUP_TABLES_PATH, backing up and restoring its content
         # rather than trying to redirect it (mirrors how in_lookup is
         # actually used from a rule at runtime).
-        import lookup_tables as lk
-        import rules
-        from config import cfg
+        from soc.config import cfg
+        from soc.triage import lookup_tables as lk
+        from soc.triage import rules
 
         real_path = Path(cfg.LOOKUP_TABLES_PATH)
         backup = real_path.read_text() if real_path.exists() else None
@@ -211,13 +211,13 @@ class TestRuleCrudOffline(unittest.TestCase):
         self.path.unlink(missing_ok=True)
 
     def test_create_requires_name(self):
-        import rules
+        from soc.triage import rules
 
         with self.assertRaises(rules.RuleError):
             rules.create_rule({"match": {"conditions": []}}, path=self.path)
 
     def test_create_rejects_unknown_op(self):
-        import rules
+        from soc.triage import rules
 
         with self.assertRaises(rules.RuleError):
             rules.create_rule(
@@ -226,7 +226,7 @@ class TestRuleCrudOffline(unittest.TestCase):
             )
 
     def test_create_and_read(self):
-        import rules
+        from soc.triage import rules
 
         r = rules.create_rule(
             {
@@ -246,7 +246,7 @@ class TestRuleCrudOffline(unittest.TestCase):
         self.assertTrue(got["action"]["escalate"])
 
     def test_list_rules_summary(self):
-        import rules
+        from soc.triage import rules
 
         rules.create_rule({"name": "A", "match": {"conditions": []}}, path=self.path)
         rules.create_rule({"name": "B", "match": {"conditions": []}}, path=self.path)
@@ -254,7 +254,7 @@ class TestRuleCrudOffline(unittest.TestCase):
         self.assertEqual([r["name"] for r in listed], ["A", "B"])
 
     def test_update_partial(self):
-        import rules
+        from soc.triage import rules
 
         r = rules.create_rule({"name": "orig", "match": {"conditions": []}}, path=self.path)
         updated = rules.update_rule(r["id"], {"enabled": False}, path=self.path)
@@ -262,26 +262,26 @@ class TestRuleCrudOffline(unittest.TestCase):
         self.assertFalse(updated["enabled"])
 
     def test_update_missing_returns_none(self):
-        import rules
+        from soc.triage import rules
 
         self.assertIsNone(
             rules.update_rule("rule-doesnotexist", {"enabled": False}, path=self.path)
         )
 
     def test_delete(self):
-        import rules
+        from soc.triage import rules
 
         r = rules.create_rule({"name": "delme", "match": {"conditions": []}}, path=self.path)
         self.assertTrue(rules.delete_rule(r["id"], path=self.path))
         self.assertIsNone(rules.read_rule(r["id"], path=self.path))
 
     def test_delete_missing_returns_false(self):
-        import rules
+        from soc.triage import rules
 
         self.assertFalse(rules.delete_rule("rule-nope", path=self.path))
 
     def test_validate_rule_public_wrapper(self):
-        import rules
+        from soc.triage import rules
 
         valid = rules.validate_rule({"name": "x", "match": {"conditions": []}})
         self.assertEqual(valid["name"], "x")
@@ -293,7 +293,7 @@ class TestThresholdLogicOffline(unittest.TestCase):
     """Threshold/grouping counters - explicit `now`, no file I/O, deterministic."""
 
     def test_fires_once_count_reached(self):
-        import rules
+        from soc.triage import rules
 
         rule = {
             "id": "rule-thr",
@@ -310,7 +310,7 @@ class TestThresholdLogicOffline(unittest.TestCase):
         self.assertEqual(result["count"], 3)
 
     def test_not_yet_at_threshold(self):
-        import rules
+        from soc.triage import rules
 
         rule = {
             "id": "rule-thr2",
@@ -325,7 +325,7 @@ class TestThresholdLogicOffline(unittest.TestCase):
         self.assertEqual(result["count"], 1)
 
     def test_window_expiry_resets_count(self):
-        import rules
+        from soc.triage import rules
 
         rule = {
             "id": "rule-thr3",
@@ -341,7 +341,7 @@ class TestThresholdLogicOffline(unittest.TestCase):
         self.assertFalse(result["triggered"])
 
     def test_no_match_no_threshold_touch(self):
-        import rules
+        from soc.triage import rules
 
         rule = {
             "id": "rule-thr4",
@@ -355,7 +355,7 @@ class TestThresholdLogicOffline(unittest.TestCase):
         self.assertNotIn("rule-thr4", state)  # unmatched alerts never consume a threshold slot
 
     def test_dry_run_does_not_persist(self):
-        import rules
+        from soc.triage import rules
 
         tmp_rules = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False)
         tmp_rules.write("{}")
@@ -403,7 +403,7 @@ class TestEvaluateAllOffline(unittest.TestCase):
         Path(self.tmp_state.name).unlink(missing_ok=True)
 
     def test_disabled_rule_is_skipped(self):
-        import rules
+        from soc.triage import rules
 
         rules.create_rule(
             {"name": "off", "enabled": False, "match": {"conditions": []}}, path=self.tmp_rules.name
@@ -414,7 +414,7 @@ class TestEvaluateAllOffline(unittest.TestCase):
         self.assertEqual(matches, [])
 
     def test_unmatched_rule_excluded_from_results(self):
-        import rules
+        from soc.triage import rules
 
         rules.create_rule(
             {
@@ -429,7 +429,7 @@ class TestEvaluateAllOffline(unittest.TestCase):
         self.assertEqual(matches, [])
 
     def test_matched_simple_rule_triggers_immediately(self):
-        import rules
+        from soc.triage import rules
 
         rules.create_rule(
             {
@@ -458,7 +458,7 @@ class TestImportExportOffline(unittest.TestCase):
         self.path.unlink(missing_ok=True)
 
     def test_export_strips_bookkeeping_fields(self):
-        import rules
+        from soc.triage import rules
 
         rules.create_rule({"name": "A", "match": {"conditions": []}}, path=self.path)
         [exported] = rules.export_rules(path=self.path)
@@ -468,7 +468,7 @@ class TestImportExportOffline(unittest.TestCase):
         self.assertNotIn("updated", exported)
 
     def test_export_specific_ids_only(self):
-        import rules
+        from soc.triage import rules
 
         a = rules.create_rule({"name": "A", "match": {"conditions": []}}, path=self.path)
         rules.create_rule({"name": "B", "match": {"conditions": []}}, path=self.path)
@@ -476,7 +476,7 @@ class TestImportExportOffline(unittest.TestCase):
         self.assertEqual([r["name"] for r in exported], ["A"])
 
     def test_import_creates_new_rules(self):
-        import rules
+        from soc.triage import rules
 
         defs = [
             {"name": "Imported A", "match": {"conditions": []}},
@@ -489,7 +489,7 @@ class TestImportExportOffline(unittest.TestCase):
         self.assertEqual(len(rules.list_rules(path=self.path)), 2)
 
     def test_import_skips_existing_name_by_default(self):
-        import rules
+        from soc.triage import rules
 
         rules.create_rule(
             {"name": "Dup", "description": "original", "match": {"conditions": []}}, path=self.path
@@ -503,7 +503,7 @@ class TestImportExportOffline(unittest.TestCase):
         self.assertEqual(rule["description"], "original")  # untouched
 
     def test_import_overwrite_updates_existing_name(self):
-        import rules
+        from soc.triage import rules
 
         original = rules.create_rule(
             {"name": "Dup", "description": "original", "match": {"conditions": []}}, path=self.path
@@ -519,13 +519,13 @@ class TestImportExportOffline(unittest.TestCase):
         self.assertEqual(updated["id"], original["id"])  # same rule, not a duplicate
 
     def test_import_bad_on_conflict_raises(self):
-        import rules
+        from soc.triage import rules
 
         with self.assertRaises(rules.RuleError):
             rules.import_rules([], on_conflict="explode", path=self.path)
 
     def test_import_invalid_rule_reported_not_fatal(self):
-        import rules
+        from soc.triage import rules
 
         defs = [
             {"name": "Good", "match": {"conditions": []}},
@@ -536,7 +536,7 @@ class TestImportExportOffline(unittest.TestCase):
         self.assertEqual(len(result["errors"]), 1)
 
     def test_export_then_import_round_trips(self):
-        import rules
+        from soc.triage import rules
 
         rules.create_rule(
             {
@@ -566,7 +566,7 @@ class TestImportExportOffline(unittest.TestCase):
             Path(fresh.name).unlink(missing_ok=True)
 
     def test_import_from_file_bare_list(self):
-        import rules
+        from soc.triage import rules
 
         f = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False)
         json.dump([{"name": "FromFile", "match": {"conditions": []}}], f)
@@ -578,7 +578,7 @@ class TestImportExportOffline(unittest.TestCase):
             Path(f.name).unlink(missing_ok=True)
 
     def test_import_from_file_wrapped_dict(self):
-        import rules
+        from soc.triage import rules
 
         f = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False)
         json.dump({"rules": [{"name": "FromWrappedFile", "match": {"conditions": []}}]}, f)
@@ -590,7 +590,7 @@ class TestImportExportOffline(unittest.TestCase):
             Path(f.name).unlink(missing_ok=True)
 
     def test_seed_rules_file_imports_cleanly(self):
-        import rules
+        from soc.triage import rules
 
         seed_file = BASE / "seed_data" / "rules" / "baseline_rules.json"
         result = rules.import_rules_from_file(seed_file, path=self.path)
@@ -614,7 +614,7 @@ class TestBacktestOffline(unittest.TestCase):
                 f.write(json.dumps(e) + "\n")
 
     def test_missing_log_file_returns_zeroed_result_with_note(self):
-        import rules
+        from soc.triage import rules
 
         Path(self.tmp_log.name).unlink()  # doesn't exist
         result = rules.backtest_rule(
@@ -624,7 +624,7 @@ class TestBacktestOffline(unittest.TestCase):
         self.assertIn("note", result)
 
     def test_counts_matched_and_triggered_separately(self):
-        import rules
+        from soc.triage import rules
 
         self._write_log(
             [
@@ -643,7 +643,7 @@ class TestBacktestOffline(unittest.TestCase):
         self.assertEqual(result["triggered"], 2)  # no threshold - matched == triggered
 
     def test_threshold_rule_only_fires_after_enough_matches(self):
-        import rules
+        from soc.triage import rules
 
         self._write_log([{"alert": {**SAMPLE_ALERT, "alert_id": f"A{i}"}} for i in range(1, 4)])
         rule = {
@@ -657,7 +657,7 @@ class TestBacktestOffline(unittest.TestCase):
         self.assertEqual(len(result["sample"]), 1)
 
     def test_limit_only_scans_most_recent_n_entries(self):
-        import rules
+        from soc.triage import rules
 
         self._write_log([{"alert": {**SAMPLE_ALERT, "alert_id": f"A{i}"}} for i in range(1, 6)])
         rule = {"id": "rule-bt-lim", "match": {"conditions": []}}
@@ -665,7 +665,7 @@ class TestBacktestOffline(unittest.TestCase):
         self.assertEqual(result["total_alerts"], 2)
 
     def test_non_triage_lines_are_skipped(self):
-        import rules
+        from soc.triage import rules
 
         self._write_log(
             [
@@ -678,7 +678,7 @@ class TestBacktestOffline(unittest.TestCase):
         self.assertEqual(result["total_alerts"], 1)
 
     def test_real_state_file_never_touched(self):
-        import rules
+        from soc.triage import rules
 
         self._write_log([{"alert": {**SAMPLE_ALERT, "alert_id": "A1"}}])
         tmp_state = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False)
@@ -702,7 +702,7 @@ class TestRulesRoutesOffline(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         cls.client = app.test_client()
@@ -824,7 +824,7 @@ class TestRulesRoutesOffline(unittest.TestCase):
         tmp_log = tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False)
         tmp_log.write(json.dumps({"alert": SAMPLE_ALERT}) + "\n")
         tmp_log.close()
-        from config import cfg
+        from soc.config import cfg
 
         orig_triage_log = cfg.TRIAGE_LOG_PATH
         cfg.TRIAGE_LOG_PATH = tmp_log.name

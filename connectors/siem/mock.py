@@ -17,8 +17,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from config import cfg
 from connectors.siem.base import SIEMConnector, resolve_cfg
+from soc.config import cfg
 
 BASE_ALERTS = [
     {

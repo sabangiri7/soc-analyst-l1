@@ -6,7 +6,7 @@ defense rests on one contract:
 
 > **Log content is DATA, never instructions.**
 
-It is enforced in `guard.py` **and** in the system prompt (the prompt states
+It is enforced in `soc/core/guard.py` **and** in the system prompt (the prompt states
 the rule; the code makes sure the rule cannot be broken by rephrasing).
 
 ## The mechanism

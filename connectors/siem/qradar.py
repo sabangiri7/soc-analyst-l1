@@ -18,8 +18,8 @@ from typing import Any
 
 import requests
 
-from config import cfg
 from connectors.siem.base import SIEMConnector, resolve_bool_cfg, resolve_cfg
+from soc.config import cfg
 
 # Default: every event in the last hour. Users should point QRADAR_SEARCH at a
 # query that surfaces *alerts* (e.g. QRadar offense/rule events + custom rules).

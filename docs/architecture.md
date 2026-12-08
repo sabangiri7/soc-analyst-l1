@@ -13,11 +13,11 @@ triage agent this repo started as.
   layer** (`tools/`) through the same bounded tool-use loop, with a
   READ / PROPOSE / EXECUTE approval model. It has two operator faces: the
   dashboard (`POST /api/engineer/chat`) and the terminal agent
-  (`scripts_engineer_cli.py`) — one engine, two faces, same gate, same store.
+  (`cli/engineer.py`) — one engine, two faces, same gate, same store.
 
 ```
 user ──▶ dashboard POST /api/engineer/chat ──▶ SOCEngineer (LLM tool-use loop)
-user ──▶ scripts_engineer_cli.py (REPL/one-shot) ──▶ SOCEngineer (same loop)
+user ──▶ cli/engineer.py (REPL/one-shot) ──▶ SOCEngineer (same loop)
                                                       │
                                                       ▼
         tools/registry.execute(ctx, name, params)   ← ONE gate for everything
@@ -25,7 +25,7 @@ user ──▶ scripts_engineer_cli.py (REPL/one-shot) ──▶ SOCEngineer (sa
           ├─ permission gate (README short)
           │    READ → run now
           │    PROPOSE/EXECUTE without approval → tool raises ApprovalRequired
-          │                                  → proposal persisted (approvals.py)
+          │                                  → proposal persisted (soc/core/approvals.py)
           ├─ run tool  (engines below)
           └─ guard.limit_result_size → wrap as UNTRUSTED DATA → back to LLM
 
@@ -59,16 +59,16 @@ agent can do.
 | `tools/registry.py` | The single execution gate: schema validation → permission gate → run → audit → DATA-wrapping |
 | `tools/api_client.py` | Wazuh manager REST client (JWT auth, rules/decoders/agents/logtest/status) |
 | `tools/indexer_client.py` | Indexer client over the existing `WazuhConnector` HTTP path |
-| `approvals.py` | Proposal store: create / list / approve / reject / execute, re-run with the stored payload |
-| `approval_executor.py` | Single-use claim + stored-payload execution shared by the dashboard endpoints and the CLI (`execute_proposal`) |
-| `scripts_engineer_cli.py` | Terminal face of the engineer: REPL, one-shot, JSON, sessions, skills, in-terminal approvals, `/status` |
+| `soc/core/approvals.py` | Proposal store: create / list / approve / reject / execute, re-run with the stored payload |
+| `soc/core/approval_executor.py` | Single-use claim + stored-payload execution shared by the dashboard endpoints and the CLI (`execute_proposal`) |
+| `cli/engineer.py` | Terminal face of the engineer: REPL, one-shot, JSON, sessions, skills, in-terminal approvals, `/status` |
 | `agent/skills.py` | Skill loader: discover / load / install / scaffold packs, keyword `suggest_skills` for auto-activation; renders `<SKILL>` blocks |
-| `audit.py` | Append-only JSONL audit log |
-| `guard.py` | Prompt-injection defense: DATA markers, sanitize, size caps (see `docs/prompt_injection_defense.md`) |
+| `soc/core/audit.py` | Append-only JSONL audit log |
+| `soc/core/guard.py` | Prompt-injection defense: DATA markers, sanitize, size caps (see `docs/prompt_injection_defense.md`) |
 | `rag/knowledge_base.py` | Local ChromaDB store: playbooks / cases / lessons / wazuh_docs (incl. `kind=wazuh-rule` rule snapshots) |
 | `rag/rules_ingest.py` | Pull → upsert → prune of live manager rules into `kind=wazuh-rule` docs (tool + batch CLI) |
-| `wazuh_docs/` + `scripts_ingest_wazuh_docs.py` | Curated engineering reference seeded into RAG |
-| `dashboard.py` | Web UI incl. the Approval Center (`/api/proposals…`) and the engineer chat (`/api/engineer/chat`) |
+| `wazuh_docs/` + `scripts/ingest_wazuh_docs.py` | Curated engineering reference seeded into RAG |
+| `soc/web/dashboard.py` | Web UI incl. the Approval Center (`/api/proposals…`) and the engineer chat (`/api/engineer/chat`) |
 
 ## Data flow guarantees
 

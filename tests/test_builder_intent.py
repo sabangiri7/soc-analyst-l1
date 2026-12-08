@@ -547,7 +547,7 @@ class TestDraftWazuhRule(unittest.TestCase):
         be able to create a pending approval on its own."""
         self.assertEqual(DraftWazuhRule.permission, Permission.READ)
         ctx = make_ctx(StubLLM(VALID_DRAFT))
-        with mock.patch("approvals.create_proposal") as create:
+        with mock.patch("soc.core.approvals.create_proposal") as create:
             DraftWazuhRule().run(ctx, intent="ssh")
         create.assert_not_called()
 
@@ -660,8 +660,8 @@ class TestEngineerToolRoute(unittest.TestCase):
     """Over HTTP, as the builder UIs actually call it."""
 
     def setUp(self):
-        from config import cfg
-        from dashboard import app
+        from soc.config import cfg
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         self.client = app.test_client()
@@ -683,7 +683,7 @@ class TestEngineerToolRoute(unittest.TestCase):
     def tearDown(self):
         import shutil
 
-        from config import cfg
+        from soc.config import cfg
 
         (cfg.DASHBOARD_TOKEN, cfg.DASHBOARD_USERS, cfg.APPROVALS_PATH, cfg.AUDIT_LOG_PATH) = (
             self._orig

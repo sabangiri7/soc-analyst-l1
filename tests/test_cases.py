@@ -1,5 +1,5 @@
 """
-Offline tests for cases.py - synthetic data/triage_log.jsonl, no network.
+Offline tests for soc/triage/cases.py - synthetic data/triage_log.jsonl, no network.
 
 Run: python -m unittest tests.test_cases -v
 """
@@ -35,18 +35,18 @@ class TestGroupCases(unittest.TestCase):
         return path
 
     def test_empty_log_returns_no_cases(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log([])
         self.assertEqual(cases.group_cases(log_path=path), [])
 
     def test_missing_log_returns_no_cases(self):
-        import cases
+        from soc.triage import cases
 
         self.assertEqual(cases.group_cases(log_path="/tmp/definitely-not-there-9999.jsonl"), [])
 
     def test_single_alert_is_its_own_case(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -62,7 +62,7 @@ class TestGroupCases(unittest.TestCase):
         self.assertEqual(result[0]["alert_ids"], ["A1"])
 
     def test_same_host_within_window_groups_together(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -84,7 +84,7 @@ class TestGroupCases(unittest.TestCase):
         self.assertEqual(result[0]["host"], "WKS-1")
 
     def test_same_host_outside_window_stays_separate(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -104,7 +104,7 @@ class TestGroupCases(unittest.TestCase):
         self.assertEqual(len(result), 2)
 
     def test_different_host_and_user_stays_separate(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -124,7 +124,7 @@ class TestGroupCases(unittest.TestCase):
         self.assertEqual(len(result), 2)
 
     def test_shared_user_links_alerts_with_different_hosts(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -147,7 +147,7 @@ class TestGroupCases(unittest.TestCase):
     def test_transitive_chain_merges_via_union_find(self):
         # A-B share host, B-C share user, A and C share nothing directly -
         # all three should still end up in one case.
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -173,7 +173,7 @@ class TestGroupCases(unittest.TestCase):
         self.assertEqual(set(result[0]["alert_ids"]), {"A", "B", "C"})
 
     def test_verdicts_and_needs_review_are_aggregated(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -202,7 +202,7 @@ class TestGroupCases(unittest.TestCase):
         self.assertEqual(case["needs_review_count"], 1)
 
     def test_rule_tags_collected_from_triggered_matches(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -227,9 +227,9 @@ class TestGroupCases(unittest.TestCase):
         self.assertEqual(case["rule_tags"], ["brute_force", "malware"])
 
     def test_hostless_userless_alerts_without_ts_fall_back_to_sequential_spacing(self):
-        # No "ts" field at all (main.py/dashboard.py shape) - entries should
+        # No "ts" field at all (soc/triage/batch.py/dashboard.py shape) - entries should
         # still process without crashing, one second apart by convention.
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -241,7 +241,7 @@ class TestGroupCases(unittest.TestCase):
         self.assertEqual(len(result), 1)  # 1 second apart, well within any reasonable window
 
     def test_non_triage_lines_are_skipped(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -253,7 +253,7 @@ class TestGroupCases(unittest.TestCase):
         self.assertEqual(len(result), 1)
 
     def test_limit_only_scans_most_recent_n_entries(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -265,7 +265,7 @@ class TestGroupCases(unittest.TestCase):
         self.assertEqual(sum(c["alert_count"] for c in result), 3)
 
     def test_cases_sorted_newest_first(self):
-        import cases
+        from soc.triage import cases
 
         path = self._log(
             [
@@ -289,13 +289,13 @@ class TestGroupCases(unittest.TestCase):
 class TestCasesRouteOffline(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         cls.client = app.test_client()
 
     def test_cases_route(self):
-        from config import cfg
+        from soc.config import cfg
 
         path = _tmp_log(
             [
@@ -324,7 +324,7 @@ class TestCasesRouteOffline(unittest.TestCase):
             Path(path).unlink(missing_ok=True)
 
     def test_cases_route_min_alerts_filter(self):
-        from config import cfg
+        from soc.config import cfg
 
         path = _tmp_log(
             [{"alert": {"alert_id": "SOLO", "host": "WKS-SOLO"}, "result": {"verdict": "x"}}]

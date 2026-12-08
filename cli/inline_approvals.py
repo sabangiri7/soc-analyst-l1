@@ -66,10 +66,7 @@ def review_pending(
     ctx_factory: Callable[[str], Any],
 ) -> list[dict[str, Any]]:
     """Walk new proposals interactively. Returns one outcome dict per proposal."""
-    import approval_executor
-    import approvals
-    import audit
-    import permissions
+    from soc.core import approval_executor, approvals, audit, permissions
 
     outcomes = []
     seen = set()

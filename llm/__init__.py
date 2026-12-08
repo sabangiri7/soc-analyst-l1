@@ -19,13 +19,13 @@ this package, and register it in _PROVIDERS below. Nothing else changes.
 
 from __future__ import annotations
 
-from config import cfg
 from llm.anthropic_provider import AnthropicProvider
 from llm.base import LLMProvider, LLMResponse, ToolCall
 from llm.freellmapi_provider import FreeLLMAPIProvider
 from llm.google_provider import GoogleProvider
 from llm.mock_provider import MockProvider
 from llm.openai_compat_provider import OpenAICompatProvider
+from soc.config import cfg
 
 _PROVIDERS: dict[str, type[LLMProvider]] = {
     "anthropic": AnthropicProvider,

@@ -320,12 +320,12 @@ class TestWazuhDashboardMasterPack(unittest.TestCase):
     PACK = "wazuh-dashboard-master"
     PILLARS = ("Reporting", "Alerting", "Anomaly detection", "Maps", "Notifications")
     OWNERS = (
-        "metrics.py",
-        "digest.py",
-        "rules.py",
+        "soc/triage/metrics.py",
+        "soc/triage/digest.py",
+        "soc/triage/rules.py",
         "connectors/crowdstrike_connector.py",
         "tools/gaps/",
-        "notify.py",
+        "soc/triage/notify.py",
     )
     TRIGGERS = (
         "report",

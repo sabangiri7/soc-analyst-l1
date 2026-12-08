@@ -5,6 +5,7 @@ behavior changes intentionally).
 
 Run: MOCK_MODE=true LLM_PROVIDER=mock python -m unittest tests.test_baseline_cli -v
 """
+
 from __future__ import annotations
 
 import io
@@ -19,9 +20,9 @@ from unittest import mock
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import scripts_engineer_cli as cli_mod  # noqa: E402
-from config import cfg  # noqa: E402
+from cli import engineer as cli_mod  # noqa: E402
 from llm.base import LLMResponse, ToolCall  # noqa: E402
+from soc.config import cfg  # noqa: E402
 
 
 def _answer(message: str, data: dict | None = None) -> LLMResponse:
@@ -60,7 +61,7 @@ def _engineer(model: ScriptedModel):
         mock.patch("agent.soc_engineer.get_provider", return_value=model),
         mock.patch("agent.soc_engineer.WazuhManagerAPI", return_value=wazuh),
         mock.patch("agent.soc_engineer.IndexerClient", return_value=mock.MagicMock()),
-        mock.patch("audit.audit_log"),
+        mock.patch("soc.core.audit.audit_log"),
     ):
         yield wazuh
 
@@ -125,7 +126,7 @@ class BaselineListCommands(unittest.TestCase):
 
     def test_list_proposals_pending(self):
         with mock.patch(
-            "approvals.list_proposals",
+            "soc.core.approvals.list_proposals",
             return_value=[
                 {
                     "id": "appr-1",
@@ -149,7 +150,8 @@ class BaselineApprovalErrors(unittest.TestCase):
 
     def test_execute_without_confirm(self):
         with mock.patch(
-            "approval_executor.execute_proposal", return_value={"ok": True, "http_status": 200},
+            "soc.core.approval_executor.execute_proposal",
+            return_value={"ok": True, "http_status": 200},
         ):
             code, out = _run(["--execute", "appr-1"])
         self.assertEqual(code, 0)
@@ -180,13 +182,29 @@ class BaselineHelpContainsAllFlags(unittest.TestCase):
 
     def test_all_flags_are_valid(self):
         for flag in [
-            "--message", "--json", "--session", "--resume",
-            "--list-sessions", "--with-skill", "--full-tools",
-            "--approval-mode", "--mcp-config", "--no-mcp",
-            "--mode", "--auto-skills", "--add-skill", "--new-skill",
-            "--list-skills", "--list-proposals", "--proposal",
-            "--approve", "--reject", "--reason", "--execute",
-            "--confirm", "--user",
+            "--message",
+            "--json",
+            "--session",
+            "--resume",
+            "--list-sessions",
+            "--with-skill",
+            "--full-tools",
+            "--approval-mode",
+            "--mcp-config",
+            "--no-mcp",
+            "--mode",
+            "--auto-skills",
+            "--add-skill",
+            "--new-skill",
+            "--list-skills",
+            "--list-proposals",
+            "--proposal",
+            "--approve",
+            "--reject",
+            "--reason",
+            "--execute",
+            "--confirm",
+            "--user",
         ]:
             try:
                 cli_mod.parse([flag])
@@ -203,14 +221,26 @@ class BaselineThemeImports(unittest.TestCase):
 
     def test_theme_exports(self):
         from cli.ui import theme
-        for name in ("BLACK", "ROYAL", "ROYAL_LIGHT", "ROYAL_DIM",
-                     "WHITE", "GREY", "OK", "ERR", "WARN",
-                     "SOC_UI_THEME", "RICH_THEME", "PT_STYLE"):
-            self.assertTrue(hasattr(theme, name),
-                            f"theme.{name} missing")
+
+        for name in (
+            "BLACK",
+            "ROYAL",
+            "ROYAL_LIGHT",
+            "ROYAL_DIM",
+            "WHITE",
+            "GREY",
+            "OK",
+            "ERR",
+            "WARN",
+            "SOC_UI_THEME",
+            "RICH_THEME",
+            "PT_STYLE",
+        ):
+            self.assertTrue(hasattr(theme, name), f"theme.{name} missing")
 
     def test_no_color_function(self):
         from cli.ui.theme import _no_color
+
         self.assertTrue(callable(_no_color))
 
 
@@ -219,6 +249,7 @@ class BaselineUIPackage(unittest.TestCase):
 
     def test_ui_init_exports(self):
         from cli.ui import BLACK, GREY, ROYAL, WHITE
+
         self.assertEqual(BLACK, "#000000")
         self.assertEqual(ROYAL, "#4169E1")
         self.assertEqual(WHITE, "#E8ECF8")

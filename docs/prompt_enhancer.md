@@ -1,8 +1,8 @@
 # Prompt enhancer
 
 A short request becomes a normalized, validated JSON spec before the agent sees it
-(`prompt_enhancer.py`). Used by the dashboard's AI engineer and analyst chat, and by the
-terminal agent (`scripts_engineer_cli.py`).
+(`agent/prompt_enhancer.py`). Used by the dashboard's AI engineer and analyst chat, and by the
+terminal agent (`cli/engineer.py`).
 
 ```
 "show me ssh brute force from 185.220.101.7 last 24h and make a rule for it"

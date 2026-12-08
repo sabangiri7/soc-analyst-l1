@@ -1,7 +1,7 @@
-"""Regression tests: watcher spawn (dashboard.py).
+"""Regression tests: watcher spawn (soc/web/dashboard.py).
 
 Covers the CodeQL Critical "Uncontrolled command line" finding on this
-branch (dashboard.py:819). The start endpoints (`POST /api/agent/start`
+branch (soc/web/dashboard.py:819). The start endpoints (`POST /api/agent/start`
 and `POST /api/agents/start`) must never put external input on the
 command line:
 
@@ -9,7 +9,7 @@ command line:
     the same allowlist the watcher subprocess resolves (registered
     provider ids ∪ platform names) - anything else is rejected with 400,
     never sanitized or escaped;
-  * argv stays a fully *static* list (python + run.py only): the
+  * argv stays a fully *static* list (python + soc/ops/watcher.py only): the
     validated selector and the sanitized agent id travel to the watcher
     in its process environment (SOC_WATCHER_*) - argument smuggling is
     impossible because no user data is ever part of the command line;
@@ -25,14 +25,13 @@ from __future__ import annotations
 import os
 import sys
 import unittest
-from pathlib import Path
 from unittest import mock
 
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import dashboard as dash  # noqa: E402
-from dashboard import app  # noqa: E402
+from soc.web import dashboard as dash  # noqa: E402
+from soc.web.dashboard import app  # noqa: E402
 
 # Shell metacharacters the review asked the tests to smuggle.
 METACHAR_PAYLOADS = [
@@ -45,7 +44,7 @@ METACHAR_PAYLOADS = [
     "mock && rm -rf /",
 ]
 
-STATIC_CMD = [sys.executable, str(Path(dash.__file__).parent / "run.py")]
+STATIC_CMD = [sys.executable, "-m", "soc.ops.watcher"]
 
 
 def _spawned(popen_mock) -> tuple[list, dict]:
@@ -78,7 +77,7 @@ class AgentStartCommandLine(unittest.TestCase):
 
     def test_argv_is_fully_static_even_for_valid_start(self):
         """No user data may ever appear on the command line: argv is exactly
-        [python, run.py] regardless of agent id or provider selector."""
+        [python, soc/ops/watcher.py] regardless of agent id or provider selector."""
         proc = mock.Mock()
         proc.pid = 4242
         with mock.patch.object(dash.subprocess, "Popen", return_value=proc) as popen:

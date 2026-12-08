@@ -5,7 +5,7 @@ Builds the canonical tool list the LLM sees ({name, description,
 input_schema} - the shape every provider already translates) and is the ONE
 place that runs a tool: it validates params, enforces the permission model,
 audits every call, and wraps results as untrusted DATA before they re-enter
-the conversation (guard.py).
+the conversation (soc/core/guard.py).
 
     execute(ctx, tool_name, params) -> outcome dict
 
@@ -23,9 +23,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import approvals
-import audit
-import guard
+from soc.core import approvals, audit, guard
 from tools.base import (
     ApprovalRequired,
     BaseWazuhTool,

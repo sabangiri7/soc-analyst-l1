@@ -151,7 +151,7 @@ class EnvGateTests(unittest.TestCase):
 
     @mock.patch("tools.registry.execute")
     def test_execute_approved_rejects_unapproved(self, reg):
-        with mock.patch("approvals.get_proposal") as getp:
+        with mock.patch("soc.core.approvals.get_proposal") as getp:
             getp.return_value = {
                 "id": "p1",
                 "status": "pending",
@@ -164,7 +164,7 @@ class EnvGateTests(unittest.TestCase):
 
     @mock.patch("tools.registry.execute")
     def test_execute_approved_requires_confirm_for_execute(self, reg):
-        with mock.patch("approvals.get_proposal") as getp:
+        with mock.patch("soc.core.approvals.get_proposal") as getp:
             getp.return_value = {
                 "id": "p1",
                 "status": "approved",
@@ -180,7 +180,7 @@ class EnvGateTests(unittest.TestCase):
     def test_execute_approved_with_confirm_runs_and_sets_approval(self, reg):
         self.env.confirm_execute = True
         reg.return_value = {"status": "ok", "result": {"status": "executed"}}
-        with mock.patch("approvals.get_proposal") as getp:
+        with mock.patch("soc.core.approvals.get_proposal") as getp:
             getp.return_value = {
                 "id": "p1",
                 "status": "approved",
@@ -197,7 +197,7 @@ class EnvGateTests(unittest.TestCase):
     @mock.patch("tools.registry.execute")
     def test_execute_approved_treats_status_error_as_failure(self, reg):
         reg.return_value = {"status": "error", "error": "api exploded"}
-        with mock.patch("approvals.get_proposal") as getp:
+        with mock.patch("soc.core.approvals.get_proposal") as getp:
             getp.return_value = {
                 "id": "p1",
                 "status": "approved",
@@ -788,18 +788,18 @@ class CliTests(unittest.TestCase):
     def test_refuses_without_live_flag(self):
         from live_validation.cli import main
 
-        with mock.patch("config.cfg.MOCK_MODE", False):
+        with mock.patch("soc.config.cfg.MOCK_MODE", False):
             self.assertEqual(main(["--scenario", "env_baseline"]), 2)
 
     def test_refuses_in_mock_mode(self):
         from live_validation.cli import main
 
-        with mock.patch("config.cfg.MOCK_MODE", True):
+        with mock.patch("soc.config.cfg.MOCK_MODE", True):
             self.assertEqual(main(["--live"]), 2)
 
     @mock.patch("live_validation.env.LiveEnv")
     @mock.patch("live_validation.scenarios.run_scenario")
-    @mock.patch("config.cfg.MOCK_MODE", False)
+    @mock.patch("soc.config.cfg.MOCK_MODE", False)
     def test_happy_path_writes_evidence(self, run_scenario, live_env_cls):
         from live_validation.cli import main
 
@@ -817,7 +817,7 @@ class CliTests(unittest.TestCase):
             self.assertEqual(data["summary"]["env_baseline"]["status"], "PASS")
 
     @mock.patch("live_validation.env.LiveEnv")
-    @mock.patch("config.cfg.MOCK_MODE", False)
+    @mock.patch("soc.config.cfg.MOCK_MODE", False)
     def test_unknown_scenario_exits_2(self, live_env_cls):
         from live_validation.cli import main
 

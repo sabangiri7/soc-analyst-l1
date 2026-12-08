@@ -91,7 +91,7 @@ class TestWazuhCredentialGuard(unittest.TestCase):
     non-local host outside MOCK_MODE - see wazuh.py's docstring/guard."""
 
     def setUp(self):
-        from config import cfg
+        from soc.config import cfg
 
         self._orig_mock_mode = cfg.MOCK_MODE
         self._orig_password = cfg.WAZUH_PASSWORD
@@ -103,7 +103,7 @@ class TestWazuhCredentialGuard(unittest.TestCase):
         cfg.WAZUH_PASSWORD = ""
 
     def tearDown(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.MOCK_MODE = self._orig_mock_mode
         cfg.WAZUH_PASSWORD = self._orig_password
@@ -121,7 +121,7 @@ class TestWazuhCredentialGuard(unittest.TestCase):
         )
 
     def test_mock_mode_bypasses_the_guard(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.MOCK_MODE = True
         WazuhConnector(config={"host": "https://wazuh.prod.corp.local:9200"})  # should not raise

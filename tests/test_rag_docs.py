@@ -12,6 +12,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 os.environ.setdefault("MOCK_MODE", "true")
@@ -47,14 +48,15 @@ class TestIngestWazuhDocs(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _run_ingest(self):
-        from config import cfg
+        from soc.config import cfg
 
         orig = cfg.CHROMA_DB_PATH
         cfg.CHROMA_DB_PATH = self.tmp
         try:
-            import scripts_ingest_wazuh_docs as mod
+            import runpy
 
-            mod.main()
+            mod = runpy.run_path(str(Path(DOC_DIR).parent / "scripts" / "ingest_wazuh_docs.py"))
+            mod["main"]()
             from rag.knowledge_base import KnowledgeBase
 
             return KnowledgeBase()
@@ -144,7 +146,7 @@ class TestRetrieveWazuhDocsTool(unittest.TestCase):
         with mock.patch("rag.knowledge_base.KnowledgeBase", return_value=fake):
             with self.assertRaises(ToolError) as cm:
                 RetrieveWazuhDocs().run(ctx, query="anything")
-        self.assertIn("scripts_ingest_wazuh_docs.py", str(cm.exception))
+        self.assertIn("scripts/ingest_wazuh_docs.py", str(cm.exception))
 
 
 class TestRetrieveWazuhDocsRegistry(unittest.TestCase):
@@ -171,8 +173,8 @@ class TestRetrieveWazuhDocsRegistry(unittest.TestCase):
         ctx.approval = None
         with (
             mock.patch("rag.knowledge_base.KnowledgeBase", return_value=fake),
-            mock.patch("audit.audit_log"),
-            mock.patch("approvals.create_proposal"),
+            mock.patch("soc.core.audit.audit_log"),
+            mock.patch("soc.core.approvals.create_proposal"),
         ):
             out = registry.execute(ctx, "retrieve_wazuh_docs", {"query": "q filter"})
         self.assertEqual(out["status"], "ok")

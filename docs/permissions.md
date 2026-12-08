@@ -63,9 +63,9 @@ result summary (never the full blob). Human actions in the Approval Center
 (approve / reject / execute) are audited too, with `permission="human"`.
 
 Both operator faces go through this same gate. The terminal agent
-(`scripts_engineer_cli.py`) makes the same registry calls, and its human
+(`cli/engineer.py`) makes the same registry calls, and its human
 actions (`/approve` `/reject` `/execute`) resolve through the same
-`approvals.py` + `approval_executor.py` code with identical audit rows. Its
+`soc/core/approvals.py` + `soc/core/approval_executor.py` code with identical audit rows. Its
 operator identity is `--user` with `identity_verified=False` (trusted local
 machine only); the dashboard center uses token-verified identities.
 

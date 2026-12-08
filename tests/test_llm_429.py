@@ -27,10 +27,10 @@ os.environ.setdefault("LLM_PROVIDER", "mock")
 
 import requests  # noqa: E402
 
-from config import cfg  # noqa: E402
 from llm.base import LLMError, LLMRateLimitedError, LLMResponse, ToolCall  # noqa: E402
 from llm.freellmapi_provider import FreeLLMAPIProvider  # noqa: E402
 from llm.openai_compat_provider import OpenAICompatProvider  # noqa: E402
+from soc.config import cfg  # noqa: E402
 
 
 def _resp(status, headers=None, body=None):
@@ -449,7 +449,7 @@ class TestTracingNoSecrets(unittest.TestCase):
 class TestApiChatMaps429(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from dashboard import app
+        from soc.web.dashboard import app
 
         app.config["TESTING"] = True
         cls.client = app.test_client()

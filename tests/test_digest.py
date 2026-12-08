@@ -1,5 +1,5 @@
 """
-Offline tests for digest.py. No network - notify.py's webhook call is
+Offline tests for soc/triage/digest.py. No network - soc/triage/notify.py's webhook call is
 mocked where needed, MOCK_MODE only.
 
 Run: python -m unittest tests.test_digest -v
@@ -32,19 +32,19 @@ def _tmp_log(entries):
 
 class TestSinceTs(unittest.TestCase):
     def test_daily_and_weekly_are_before_now(self):
-        import digest
+        from soc.triage import digest
 
         now = time.time()
         self.assertLess(digest._since_ts("daily"), now)
         self.assertLess(digest._since_ts("weekly"), digest._since_ts("daily"))
 
     def test_all_returns_none(self):
-        import digest
+        from soc.triage import digest
 
         self.assertIsNone(digest._since_ts("all"))
 
     def test_unknown_period_raises(self):
-        import digest
+        from soc.triage import digest
 
         with self.assertRaises(ValueError):
             digest._since_ts("hourly")
@@ -52,13 +52,13 @@ class TestSinceTs(unittest.TestCase):
 
 class TestBuildDigestText(unittest.TestCase):
     def setUp(self):
-        from config import cfg
+        from soc.config import cfg
 
         self._orig_triage_log = cfg.TRIAGE_LOG_PATH
         self._orig_feedback_log = cfg.FEEDBACK_LOG_PATH
 
     def tearDown(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.TRIAGE_LOG_PATH = self._orig_triage_log
         cfg.FEEDBACK_LOG_PATH = self._orig_feedback_log
@@ -66,7 +66,7 @@ class TestBuildDigestText(unittest.TestCase):
             Path(p).unlink(missing_ok=True)
 
     def _seed(self, entries, feedback=None):
-        from config import cfg
+        from soc.config import cfg
 
         path = _tmp_log(entries)
         self._cleanup = getattr(self, "_cleanup", []) + [path]
@@ -79,14 +79,14 @@ class TestBuildDigestText(unittest.TestCase):
             cfg.FEEDBACK_LOG_PATH = str(Path(tempfile.mkdtemp()) / "no-feedback.jsonl")
 
     def test_empty_log_says_so(self):
-        import digest
+        from soc.triage import digest
 
         self._seed([])
         text = digest.build_digest_text("all")
         self.assertIn("No triaged alerts", text)
 
     def test_period_with_no_ts_entries_notes_the_gap(self):
-        import digest
+        from soc.triage import digest
 
         self._seed([{"result": {"verdict": "true_positive"}}])  # no "ts"
         text = digest.build_digest_text("daily")
@@ -94,7 +94,7 @@ class TestBuildDigestText(unittest.TestCase):
         self.assertIn("--period all", text)
 
     def test_includes_totals_and_verdicts(self):
-        import digest
+        from soc.triage import digest
 
         self._seed(
             [
@@ -117,7 +117,7 @@ class TestBuildDigestText(unittest.TestCase):
         self.assertIn("Needs human review: 50%", text)
 
     def test_includes_top_rules_section(self):
-        import digest
+        from soc.triage import digest
 
         now = time.strftime("%Y-%m-%dT%H:%M:%S")
         self._seed(
@@ -134,7 +134,7 @@ class TestBuildDigestText(unittest.TestCase):
         self.assertIn("Brute force", text)
 
     def test_includes_analyst_agreement_when_present(self):
-        import digest
+        from soc.triage import digest
 
         now = time.strftime("%Y-%m-%dT%H:%M:%S")
         self._seed(
@@ -145,7 +145,7 @@ class TestBuildDigestText(unittest.TestCase):
         self.assertIn("Analyst agreement", text)
 
     def test_all_period_ignores_missing_timestamps(self):
-        import digest
+        from soc.triage import digest
 
         self._seed([{"result": {"verdict": "true_positive"}}])  # no ts
         text = digest.build_digest_text("all")
@@ -154,7 +154,7 @@ class TestBuildDigestText(unittest.TestCase):
 
 class TestSendDigest(unittest.TestCase):
     def setUp(self):
-        from config import cfg
+        from soc.config import cfg
 
         self._orig_webhook = cfg.NOTIFY_WEBHOOK_URL
         self._orig_notif_log = cfg.NOTIFICATIONS_LOG_PATH
@@ -167,7 +167,7 @@ class TestSendDigest(unittest.TestCase):
         self._cleanup = [self.tmp_notif_log.name, cfg.TRIAGE_LOG_PATH]
 
     def tearDown(self):
-        from config import cfg
+        from soc.config import cfg
 
         cfg.NOTIFY_WEBHOOK_URL = self._orig_webhook
         cfg.NOTIFICATIONS_LOG_PATH = self._orig_notif_log
@@ -176,7 +176,7 @@ class TestSendDigest(unittest.TestCase):
             Path(p).unlink(missing_ok=True)
 
     def test_send_digest_logs_locally_with_no_webhook(self):
-        import digest
+        from soc.triage import digest
 
         result = digest.send_digest("all", target="#soc-daily")
         self.assertTrue(result["ok"])
@@ -186,8 +186,8 @@ class TestSendDigest(unittest.TestCase):
         self.assertIn("SOC triage digest", logged[-1]["text"])
 
     def test_send_digest_posts_when_webhook_configured(self):
-        import digest
-        from config import cfg
+        from soc.config import cfg
+        from soc.triage import digest
 
         cfg.NOTIFY_WEBHOOK_URL = "https://hooks.example.com/xxx"
 
@@ -197,7 +197,7 @@ class TestSendDigest(unittest.TestCase):
             def raise_for_status(self):
                 pass
 
-        with mock.patch("notify.requests.post", return_value=FakeResponse()) as m:
+        with mock.patch("soc.triage.notify.requests.post", return_value=FakeResponse()) as m:
             result = digest.send_digest("all")
         self.assertTrue(result["sent"])
         m.assert_called_once()

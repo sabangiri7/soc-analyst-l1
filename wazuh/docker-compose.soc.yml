@@ -1,4 +1,4 @@
-# SOC agent stack next to the Wazuh stack in this directory.
+# SOC agent next to the Wazuh stack in this directory.
 #
 #   cp soc.env.example soc.env        # fill in tokens / passwords / LLM key
 #   ./integrations/install.sh --conf-only \
@@ -10,41 +10,12 @@
 # What it adds:
 #   wazuh.manager  + the custom-soc-l1 integration scripts (read-only mounts);
 #                    the <integration> block comes from install.sh above
-#   soc-agent      dashboard + Approval Center + alert ingest   :5001
-#   soc-mcp        Wazuh MCP server (streamable HTTP)            :8765/mcp
-# Both SOC services share the soc_data volume, so proposals made through MCP
-# appear in the dashboard's Approval Center and vice versa.
+#   soc-agent      `python soc.py`: dashboard + Approval Center + alert ingest (:5001),
+#                  the alert watcher, and the Wazuh MCP server (:8765/mcp)
 #
 # Ports are published on 127.0.0.1 only. To reach them from another machine,
-# change the bind address AND keep DASHBOARD_TOKEN / SOC_MCP_TOKEN set (both
-# services refuse to run open on a network without them).
-
-x-soc-common: &soc-common
-  build:
-    context: ..
-    dockerfile: Dockerfile
-  image: soc-analyst-l1:local
-  restart: unless-stopped
-  env_file:
-    - path: ./soc.env
-      required: true
-  environment: &soc-env
-    # Wazuh surfaces, addressed over the compose network.
-    WAZUH_HOST: https://wazuh.indexer:9200
-    WAZUH_API_URL: https://wazuh.manager:55000
-    WAZUH_DASHBOARD_URL: https://wazuh.dashboard:5601
-    SIEM_PROVIDER: wazuh
-    # Self-signed lab PKI: verify against the generated root CA.
-    WAZUH_VERIFY_SSL: "true"
-    WAZUH_CA_CERT: /certs/root-ca.pem
-    WAZUH_API_VERIFY_SSL: "false"        # the manager API uses its own self-signed cert
-    WAZUH_DASHBOARD_VERIFY_SSL: "false"
-  volumes:
-    - soc_data:/app/data
-    - ./config/wazuh_indexer_ssl_certs/root-ca.pem:/certs/root-ca.pem:ro
-  depends_on:
-    - wazuh.indexer
-    - wazuh.manager
+# change the bind address; DASHBOARD_TOKEN and SOC_MCP_TOKEN are required
+# either way (soc.py refuses to listen on 0.0.0.0 without them).
 
 services:
   wazuh.manager:
@@ -53,25 +24,40 @@ services:
       - ./integrations/custom-soc-l1.py:/var/ossec/integrations/custom-soc-l1.py:ro
 
   soc-agent:
-    <<: *soc-common
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: soc-analyst-l1:local
     hostname: soc-agent
-    command: ["python", "dashboard.py", "--host", "0.0.0.0", "--port", "5001"]
+    restart: unless-stopped
+    env_file:
+      - path: ./soc.env
+        required: true
+    environment:
+      DASHBOARD_HOST: 0.0.0.0
+      SOC_MCP_HOST: 0.0.0.0
+      # Wazuh surfaces, addressed over the compose network.
+      SIEM_PROVIDER: wazuh
+      WAZUH_HOST: https://wazuh.indexer:9200
+      WAZUH_API_URL: https://wazuh.manager:55000
+      WAZUH_DASHBOARD_URL: https://wazuh.dashboard:5601
+      # Self-signed lab PKI: verify the indexer against the generated root CA.
+      WAZUH_VERIFY_SSL: "true"
+      WAZUH_CA_CERT: /certs/root-ca.pem
+      WAZUH_API_VERIFY_SSL: "false"        # the manager API uses its own self-signed cert
+      WAZUH_DASHBOARD_VERIFY_SSL: "false"
+    command: ["python", "soc.py"]
     ports:
       - "127.0.0.1:5001:5001"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,os;r=urllib.request.Request('http://127.0.0.1:5001/api/health',headers={'Authorization':'Bearer '+os.environ.get('DASHBOARD_TOKEN','')});urllib.request.urlopen(r,timeout=5)"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
-  soc-mcp:
-    <<: *soc-common
-    hostname: soc-mcp
-    command: ["python", "mcp_server.py", "--transport", "http", "--host", "0.0.0.0", "--port", "8765"]
-    ports:
       - "127.0.0.1:8765:8765"
+    volumes:
+      - soc_data:/app/data
+      - ./config/wazuh_indexer_ssl_certs/root-ca.pem:/certs/root-ca.pem:ro
+    depends_on:
+      - wazuh.indexer
+      - wazuh.manager
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8765/healthz',timeout=5)"]
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8765/healthz',timeout=5);urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:5001/api/health',headers={'Authorization':'Bearer '+__import__('os').environ.get('DASHBOARD_TOKEN','')}),timeout=5)"]
       interval: 30s
       timeout: 10s
       retries: 3

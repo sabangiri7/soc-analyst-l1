@@ -17,7 +17,7 @@ from live_validation.evidence import EvidenceLog
 def reject_leftover_proposals(env: LiveEnv) -> int:
     """Reject any of the harness's own proposals still pending - they must not
     linger as actionable items in the Approval Center."""
-    import approvals
+    from soc.core import approvals
     n = 0
     for pid in env.created_proposals:
         p = approvals.get_proposal(pid, path=env.approvals_path)

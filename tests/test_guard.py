@@ -20,7 +20,7 @@ import unittest
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
 
-import guard
+from soc.core import guard
 
 
 class TestSanitizeText(unittest.TestCase):

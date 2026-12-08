@@ -4,14 +4,14 @@ Indexer search / schema tools - all READ (execute immediately).
 These query the OpenSearch indexer where Wazuh stores alerts (wazuh-alerts-*)
 and raw events (wazuh-archives-*). Results are summarized (not full blobs),
 size-capped, and marked as untrusted data before they go to the LLM - see
-guard.py.
+soc/core/guard.py.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from config import cfg
+from soc.config import cfg
 from tools.base import BaseWazuhTool, Permission, ToolContext, ToolError
 from tools.indexer.queries import (
     build_alert_query,

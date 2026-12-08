@@ -30,7 +30,7 @@ from typing import Any
 
 import requests
 
-from config import cfg
+from soc.config import cfg
 
 
 class WazuhAPIError(RuntimeError):

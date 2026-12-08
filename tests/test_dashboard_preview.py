@@ -21,6 +21,7 @@ from __future__ import annotations
 import os
 import unittest
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("MOCK_MODE", "true")
 os.environ.setdefault("LLM_PROVIDER", "mock")
@@ -640,11 +641,10 @@ class TestApprovedReplayIsNeverVetoed(unittest.TestCase):
         """
         import json as _json
         import os
-        import sys
         import tempfile
 
-        import config
-        import dashboard
+        from soc import config
+        from soc.web import dashboard
 
         self._every_listing_reports_a_duplicate()
 
@@ -677,10 +677,9 @@ class TestApprovedReplayIsNeverVetoed(unittest.TestCase):
             seen["veto"] = preview.duplicate_veto(ctx, "Web Attacks")
             return {"ok": True, "http_status": 200, "result": {"dashboard_id": "made-it"}}
 
-        stub = type(sys)("approval_executor")
-        stub.execute_proposal = fake_execute
-        sys.modules["approval_executor"] = stub
-        self.addCleanup(sys.modules.pop, "approval_executor", None)
+        patcher = mock.patch("soc.core.approval_executor.execute_proposal", fake_execute)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
         dashboard.app.config["TESTING"] = True
         c = dashboard.app.test_client()
@@ -807,17 +806,17 @@ class TestPreviewRoutes(unittest.TestCase):
         import tempfile
 
         self.tmp = tempfile.TemporaryDirectory()
-        import config
+        from soc import config
 
         self._old_dir = config.cfg.PREVIEW_DIR
         config.cfg.PREVIEW_DIR = self.tmp.name
-        import dashboard
+        from soc.web import dashboard
 
         dashboard.app.config["TESTING"] = True
         self.client = dashboard.app.test_client()
 
     def tearDown(self):
-        import config
+        from soc import config
 
         config.cfg.PREVIEW_DIR = self._old_dir
         self.tmp.cleanup()
@@ -882,7 +881,7 @@ class TestPreviewRoutes(unittest.TestCase):
     def test_render_reports_the_duplicate_in_the_response(self):
         """The preview must carry the duplicate warning to the UI, so the
         operator learns about a repeat before the create is ever proposed."""
-        import dashboard
+        from soc.web import dashboard
         from tools.dashboard import preview as pv
 
         class Ctx:
@@ -912,7 +911,7 @@ class TestPreviewRoutes(unittest.TestCase):
     def test_render_response_shape_is_what_the_ui_reads(self):
         """Field names are a contract with renderDashboardPreview() in
         templates/index.html - renaming one silently blanks the panel."""
-        import dashboard
+        from soc.web import dashboard
 
         class Ctx:
             indexer = FakeIndexer({"1": {"doc_count": 7}})
@@ -942,7 +941,7 @@ class TestPreviewRoutes(unittest.TestCase):
     def test_works_without_a_dashboards_server(self):
         """A live host has no Wazuh dashboard at all; the preview is built from
         the indexer and must still render, reporting duplicate=None."""
-        import dashboard
+        from soc.web import dashboard
 
         class Ctx:
             indexer = FakeIndexer({"1": {"doc_count": 7}})
@@ -963,7 +962,7 @@ class TestPreviewRoutes(unittest.TestCase):
         self.assertIsNone(r.get_json()["duplicate"])
 
     def test_prune_keeps_the_directory_bounded(self):
-        import dashboard
+        from soc.web import dashboard
 
         d = Path(self.tmp.name)
         for i in range(dashboard._PREVIEW_KEEP + 7):
@@ -974,8 +973,8 @@ class TestPreviewRoutes(unittest.TestCase):
         self.assertEqual(len(list(d.glob("*.png"))), 5)
 
     def test_prune_never_raises_on_a_missing_dir(self):
-        import config
-        import dashboard
+        from soc import config
+        from soc.web import dashboard
 
         old = config.cfg.PREVIEW_DIR
         config.cfg.PREVIEW_DIR = str(Path(old) / "does-not-exist")
@@ -991,7 +990,7 @@ class TestEngineerPreviewTab(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.html = (BASE / "templates" / "index.html").read_text(encoding="utf-8")
+        cls.html = (BASE / "soc" / "web" / "templates" / "index.html").read_text(encoding="utf-8")
 
     def test_engineer_view_has_subtabs(self):
         self.assertIn('id="engineer-subtabs"', self.html)

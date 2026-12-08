@@ -16,7 +16,7 @@ config fields to PLATFORM_FIELDS (used by the dashboard's "Add provider"
 form). Nothing else changes.
 
 The dashboard stores extra connections in data/siem_providers.json (see
-siem_providers.py); each stored provider is instantiated with its own config,
+soc/ops/siem_providers.py); each stored provider is instantiated with its own config,
 so you can connect to many instances of the same platform at once.
 """
 
@@ -24,7 +24,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from config import cfg
 from connectors.siem.base import SIEMConnector
 from connectors.siem.elastic import ElasticConnector
 from connectors.siem.mock import MockSiemConnector
@@ -32,6 +31,7 @@ from connectors.siem.qradar import QRadarConnector
 from connectors.siem.sentinel import SentinelConnector
 from connectors.siem.splunk import SplunkConnector
 from connectors.siem.wazuh import WazuhConnector
+from soc.config import cfg
 
 SIEM_PLATFORMS: dict[str, type[SIEMConnector]] = {
     "splunk": SplunkConnector,

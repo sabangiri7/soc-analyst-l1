@@ -17,8 +17,8 @@ from typing import Any
 
 import requests
 
-from config import cfg
 from connectors.siem.base import SIEMConnector, resolve_bool_cfg, resolve_cfg
+from soc.config import cfg
 
 DEFAULT_INDEX = ".siem-signals-*"
 DEFAULT_QUERY_SIZE = 20

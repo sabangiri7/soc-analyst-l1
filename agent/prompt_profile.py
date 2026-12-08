@@ -21,7 +21,7 @@ one-line env change and not a code revert.
 
 from __future__ import annotations
 
-from config import cfg
+from soc.config import cfg
 
 PROFILES: tuple[str, ...] = ("default", "detailed")
 DEFAULT_PROFILE = "default"

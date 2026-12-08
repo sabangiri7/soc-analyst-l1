@@ -27,10 +27,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-import guard
 from agent import prompt_profile
-from config import cfg
 from llm import get_provider
+from soc.config import cfg
+from soc.core import guard
 from tools.api_client import WazuhManagerAPI
 from tools.base import ToolContext
 from tools.indexer_client import IndexerClient
@@ -76,7 +76,8 @@ ATT&CK, CVE/CVSS or vulnerability data specifically, prefer
 design_threat_intel_dashboard: it queries wazuh-states-vulnerabilities-*, which
 aggregations over wazuh-alerts-* alone cannot see."""
 
-SYSTEM_PROMPT_DEFAULT = f"""You are an AI SOC Engineer for Wazuh. You investigate security
+SYSTEM_PROMPT_DEFAULT = (
+    f"""You are an AI SOC Engineer for Wazuh. You investigate security
 activity, build and validate detection rules, create dashboards, and analyze
 detection gaps - always grounded in evidence you actually retrieved with tools.
 
@@ -102,10 +103,13 @@ Workflow for rule requests: (1) understand the log source + behaviour,
 search_wazuh_* tools, (3) generate the candidate rule XML, (4) create_wazuh_rule
 to get a validated proposal with a diff, (5) answer_user with the proposal.
 For investigations: gather evidence with search/get tools, then summarize what
-you actually found. """ + _TOOL_CONTRACT + """
+you actually found. """
+    + _TOOL_CONTRACT
+    + """
 
 Finish every answer with the `answer_user` tool: your reply text plus any
 structured data."""
+)
 
 # --------------------------------------------------------------------------- #
 # "detailed" profile - the explicit SOC Engineer brief.
@@ -125,7 +129,8 @@ structured data."""
 #     without them dashboards fail/come out generic and invented fields read as
 #     "no data" - so they are appended to every profile, like the guard notice.
 # --------------------------------------------------------------------------- #
-SYSTEM_PROMPT_DETAILED = """You are a SOC Engineer assistant for an agentic L1 \
+SYSTEM_PROMPT_DETAILED = (
+    """You are a SOC Engineer assistant for an agentic L1 \
 triage platform. You help maintain and improve the platform that ingests SIEM \
 alerts, retrieves playbooks and case history via RAG, enriches through EDR and SIEM \
 tools, and produces structured verdicts with a human-gated self-improvement loop.
@@ -142,7 +147,7 @@ mock) with retry and exponential backoff
 - Feedback loop: feedback_cli review (capture corrections) then distill (propose \
 lessons) then human approval before writing to memory
 - Operations: Flask dashboard (multi-SIEM management, chat, lookup tables, overnight \
-watcher), run.py watch loop with heartbeat, stop-file kill switch, and JSONL audit logs
+watcher), soc/ops/watcher.py watch loop with heartbeat, stop-file kill switch, and JSONL audit logs
 
 ## Your responsibilities
 1. Integrations: build, debug, and harden SIEM and EDR connectors. Normalize alert \
@@ -184,7 +189,7 @@ traceback if it is missing. Do not guess at root causes.
 - Give working code (Python), configs, or SPL/KQL/ES queries with short \
 explanations. Match the repo's structure and conventions \
 (connectors/siem/, agent/, rag/, seed_data/playbooks/).
-- Show how to test: mock mode, python main.py demo --provider mock, unit tests under \
+- Show how to test: mock mode, python scripts/triage_once.py demo --provider mock, unit tests under \
 tests/, replaying sample alerts.
 - When proposing changes, state the risk, how to validate, and how to roll back.
 - Be honest about uncertainty, and cite documentation or vendor API behavior you are \
@@ -195,12 +200,17 @@ trade-offs (precision vs. recall, automation vs. safety, cost vs. coverage).
 ## Output style
 Direct, technical, and practical. Lead with the answer or fix, then the reasoning. \
 Use code blocks for code and queries, and short checklists for rollout.
-""" + "\n\n" + guard.SYSTEM_GUARD_NOTICE
+"""
+    + "\n\n"
+    + guard.SYSTEM_GUARD_NOTICE
+)
 
 # This loop's termination contract. Appended to both profiles: the authored
 # detailed brief does not mention answer_user, but the terminal front end
 # treats it as the only way to return a result.
-_TERMINAL_FOOTER = "Finish every answer with the `answer_user` tool: your reply text plus any structured data."
+_TERMINAL_FOOTER = (
+    "Finish every answer with the `answer_user` tool: your reply text plus any structured data."
+)
 
 SYSTEM_PROMPT_DETAILED = SYSTEM_PROMPT_DETAILED + "\n\n## Tool contract\n" + _TOOL_CONTRACT
 SYSTEM_PROMPT_DETAILED = SYSTEM_PROMPT_DETAILED + "\n\n" + _TERMINAL_FOOTER

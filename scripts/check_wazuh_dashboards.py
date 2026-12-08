@@ -16,6 +16,7 @@ To fix a broken AI-generated dashboard: ask the SOC engineer to re-create it
 then delete the broken one via delete_wazuh_dashboard. Both go through the
 Approval Center.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -29,7 +30,9 @@ from tools.dashboard.dashboards import verify_dashboards  # noqa: E402
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--id", help="check one dashboard id")
     ap.add_argument("--title", help="only dashboards whose title contains this text")
     ap.add_argument("--json", action="store_true", help="print the raw report as JSON")

@@ -27,7 +27,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
 
-from config import cfg
+from soc.config import cfg
 
 # Structured per-attempt LLM tracing. One JSON line per attempt emitted by the
 # OpenAI-compatible transport. Never includes API keys or prompt contents.
